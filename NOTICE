@@ -1,0 +1,27 @@
+NOTICE
+======
+
+Wateera (وَتيرة) — Native Android Application (com.wateera.app)
+Copyright © 2026 Eng. Youssef Reda. All Rights Reserved.
+
+This repository and its compiled application binaries are proprietary software
+owned exclusively by Eng. Youssef Reda.
+
+Any unauthorized copying, modification, redistribution, reverse engineering, or
+use of this code or application without prior written consent from the owner is
+strictly prohibited.
+
+Developer & Copyright Holder:
+- Name: Eng. Youssef Reda
+- Phone / WhatsApp: +20 101 958 4594 (01019584594)
+- Email: yousefzaky25@outlook.com
+
+For permissions, licensing, or legal inquiries, please contact the owner using
+the contact details above.
+
+Third-Party Notices:
+- Bundled fonts (Cairo, Tajawal, IBM Plex Sans Arabic) are provided under the
+  SIL Open Font License (OFL).
+- Open-source AndroidX, Jetpack Compose, Kotlin, Hilt, Room, DataStore, Glance,
+  and Google Tink libraries remain subject to their respective Apache 2.0
+  licenses.

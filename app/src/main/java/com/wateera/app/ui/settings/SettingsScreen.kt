@@ -337,6 +337,18 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("الملكية وحقوق التطوير", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text("Proprietary — All Rights Reserved © 2026 Eng. Youssef Reda.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                Text("يُحظر نسخ أو تعديل أو إعادة توزيع أو استخدام الكود أو التطبيق بدون إذن كتابي مسبق من المطور.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("المطور: Eng. Youssef Reda", style = MaterialTheme.typography.labelMedium)
+                                Text("الهاتف / واتساب: +20 101 958 4594 (01019584594)", style = MaterialTheme.typography.labelMedium)
+                                Text("البريد: yousefzaky25@outlook.com", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
             }
         }

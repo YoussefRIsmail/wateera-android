@@ -21,3 +21,15 @@ All compilation, testing, and APK packaging run automatically in GitHub Actions 
 
 - `Wateera-Debug-APK`
 - `Wateera-Release-APK`
+
+## Ownership & License
+
+**Proprietary — All Rights Reserved © 2026 Eng. Youssef Reda.**
+
+Unauthorized copying, modification, redistribution, or use of the source code or application without prior written permission from the developer is strictly prohibited.
+
+See [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), and [`OWNERSHIP.md`](OWNERSHIP.md).
+
+- **Developer:** Eng. Youssef Reda
+- **Phone / WhatsApp:** +20 101 958 4594 (`01019584594`)
+- **Email:** yousefzaky25@outlook.com
