@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وَتيرة</string>
+    <string name="tile_quick_task">مهمة سريعة</string>
+    <string name="shortcut_add_task">إضافة مهمة</string>
+    <string name="shortcut_pomodoro">بدء بومودورو</string>
+    <string name="shortcut_new_note">ملاحظة جديدة</string>
+    <string name="shortcut_athkar">الأذكار</string>
+
+    <string name="widget_today_title">وتيرة - النهاردة</string>
+    <string name="widget_today_desc">مهام النهاردة التفاعلية وإضافة سريعة</string>
+    <string name="widget_prayer_title">الصلاة الجاية</string>
+    <string name="widget_prayer_desc">العد التنازلي للصلاة والتاريخ الهجري</string>
+    <string name="widget_habits_title">عادات النهاردة</string>
+    <string name="widget_habits_desc">علّم على عاداتك بلمسة واحدة</string>
+    <string name="widget_countdown_title">العد التنازلي</string>
+    <string name="widget_countdown_desc">فاضل كام يوم على الحدث المهم أو ابدأ تركيز</string>
+
+    <string name="nav_today">النهاردة</string>
+    <string name="nav_plans">الخطط</string>
+    <string name="nav_habits">العادات</string>
+    <string name="nav_worship">العبادة</string>
+    <string name="nav_notebook">الدفتر</string>
+    <string name="nav_roadmaps">المسارات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_more">المزيد</string>
+
+    <string name="greeting_morning">صباح الفل يا %1$s، يومك رايق النهاردة</string>
+    <string name="greeting_afternoon">نهارك سعيد يا %1$s، كمّل على وتيرتك</string>
+    <string name="greeting_evening">مساء الفل يا %1$s، قرّبنا نخلص اليوم</string>
+    <string name="greeting_night">تصبح على خير يا %1$s، ريّح بالك</string>
+    <string name="empty_today">مفيش وراك حاجة دلوقتي.. خدلك نفس وروق!</string>
+    <string name="toast_task_completed">عاش يا بطل! شطبت مهمة</string>
+    <string name="all_tasks_done">الله ينوّر! قفّلت يومك على التمام</string>
+    <string name="overbooked_warning">خلي بالك، اليوم مزحوم شوية.. تحب نرحّل حاجة لبكرة؟</string>
+    <string name="replan_button">رتّب اللي فاضل</string>
+    <string name="streak_freeze_active">السلسلة في الأمان النهاردة — يوم راحة</string>
+    <string name="feature_studio_title">مركز الميزات (شغّل اللي تحتاجه بس)</string>
+    <string name="voice_ramble_cta">احكي اللي في دماغك وهرتبهولك</string>
+
+    <string name="notif_channel_tasks">تذكيرات المهام</string>
+    <string name="notif_channel_prayers">مواقيت الصلاة والأذان</string>
+    <string name="notif_channel_pomodoro">مؤقت التركيز (بومودورو)</string>
+</resources>

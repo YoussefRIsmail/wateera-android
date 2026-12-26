@@ -1,0 +1,328 @@
+package com.wateera.app.ui.notebook
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.wateera.app.core.database.BlockDirection
+import com.wateera.app.core.database.NoteBlock
+import com.wateera.app.core.database.NoteBlockType
+import com.wateera.app.core.database.NoteEntity
+import com.wateera.app.core.feature.FeatureFlags
+import com.wateera.app.core.feature.WateeraFeature
+import kotlinx.coroutines.launch
+
+@Composable
+fun NotebookScreen(
+    flags: FeatureFlags,
+    notes: List<NoteEntity>,
+    parseBlocks: (String) -> List<NoteBlock>,
+    onSaveNote: (NoteEntity, List<NoteBlock>) -> Unit,
+    onDeleteNote: (String) -> Unit,
+    onGetOrCreateDailyNote: suspend () -> NoteEntity,
+    onExportNote: (android.content.Context, NoteEntity, Boolean) -> Unit
+) {
+    var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val active = editingNote
+    if (active != null) {
+        NoteBlockEditor(
+            note = active,
+            initialBlocks = remember(active.id) {
+                parseBlocks(active.blocksJson).ifEmpty { listOf(NoteBlock(type = NoteBlockType.PARAGRAPH, content = "")) }
+            },
+            perBlockRtlEnabled = flags.isEnabled(WateeraFeature.PER_BLOCK_RTL_LTR),
+            onBack = { editingNote = null },
+            onSave = { updatedNote, blocks ->
+                onSaveNote(updatedNote, blocks)
+                editingNote = null
+            },
+            onExportMd = { onExportNote(context, active, false) },
+            onExportPdf = { onExportNote(context, active, true) }
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("الدفتر الذكي", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (flags.isEnabled(WateeraFeature.DAILY_NOTES_BACKLINKS)) {
+                        IconButton(onClick = {
+                            scope.launch { editingNote = onGetOrCreateDailyNote() }
+                        }) {
+                            Icon(Icons.Default.Today, contentDescription = "ملاحظة اليوم")
+                        }
+                    }
+                    Button(onClick = {
+                        editingNote = NoteEntity(title = "ملاحظة جديدة")
+                    }) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("جديدة")
+                    }
+                }
+            }
+        }
+
+        items(notes, key = { it.id }) { note ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { editingNote = note },
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (note.isPinned) {
+                                Icon(Icons.Default.PushPin, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            Text(note.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        if (note.plainPreview.isNotBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(note.plainPreview, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(note.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    IconButton(onClick = { onDeleteNote(note.id) }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteBlockEditor(
+    note: NoteEntity,
+    initialBlocks: List<NoteBlock>,
+    perBlockRtlEnabled: Boolean,
+    onBack: () -> Unit,
+    onSave: (NoteEntity, List<NoteBlock>) -> Unit,
+    onExportMd: () -> Unit,
+    onExportPdf: () -> Unit
+) {
+    var title by remember { mutableStateOf(note.title) }
+    var category by remember { mutableStateOf(note.category) }
+    val blocks = remember { mutableStateListOf<NoteBlock>().apply { addAll(initialBlocks) } }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+            }
+            Row {
+                IconButton(onClick = onExportMd) {
+                    Icon(Icons.Default.Description, contentDescription = "تصدير Markdown")
+                }
+                IconButton(onClick = onExportPdf) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = "تصدير PDF")
+                }
+                Button(onClick = {
+                    onSave(note.copy(title = title.ifBlank { "بدون عنوان" }, category = category), blocks.toList())
+                }) {
+                    Text("حفظ")
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("العنوان") },
+            shape = RoundedCornerShape(14.dp),
+            singleLine = true
+        )
+        Spacer(Modifier.height(8.dp))
+
+        // Add Block Toolbar
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(
+                listOf(
+                    "فقرة" to NoteBlockType.PARAGRAPH,
+                    "عنوان" to NoteBlockType.HEADING_2,
+                    "قائمة مهام" to NoteBlockType.CHECKLIST,
+                    "نقطة" to NoteBlockType.BULLET,
+                    "ملاحظة" to NoteBlockType.CALLOUT,
+                    "كود" to NoteBlockType.CODE
+                )
+            ) { (label, type) ->
+                AssistChip(
+                    onClick = {
+                        blocks.add(
+                            NoteBlock(
+                                type = type,
+                                content = "",
+                                direction = if (type == NoteBlockType.CODE) BlockDirection.LTR else BlockDirection.AUTO
+                            )
+                        )
+                    },
+                    label = { Text("+ $label") }
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 80.dp)
+        ) {
+            items(blocks.indices.toList(), key = { blocks[it].id }) { idx ->
+                val block = blocks[idx]
+                val effectiveDir = when (block.direction) {
+                    BlockDirection.RTL -> LayoutDirection.Rtl
+                    BlockDirection.LTR -> LayoutDirection.Ltr
+                    BlockDirection.AUTO -> {
+                        val firstLetter = block.content.firstOrNull { it.isLetter() }
+                        if (firstLetter != null && firstLetter in '\u0000'..'\u007F') LayoutDirection.Ltr else LayoutDirection.Rtl
+                    }
+                }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = when (block.type) {
+                            NoteBlockType.CALLOUT -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            NoteBlockType.CODE -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            else -> MaterialTheme.colorScheme.surface
+                        }
+                    ),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(Modifier.padding(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(block.type.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (perBlockRtlEnabled) {
+                                    TextButton(onClick = {
+                                        val nextDir = when (block.direction) {
+                                            BlockDirection.AUTO -> BlockDirection.RTL
+                                            BlockDirection.RTL -> BlockDirection.LTR
+                                            BlockDirection.LTR -> BlockDirection.AUTO
+                                        }
+                                        blocks[idx] = block.copy(direction = nextDir)
+                                    }) {
+                                        Text(block.direction.name, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { if (blocks.size > 1) blocks.removeAt(idx) },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+
+                        CompositionLocalProvider(LocalLayoutDirection provides effectiveDir) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                if (block.type == NoteBlockType.CHECKLIST) {
+                                    Checkbox(
+                                        checked = block.checked,
+                                        onCheckedChange = { blocks[idx] = block.copy(checked = it) }
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = block.content,
+                                    onValueChange = { blocks[idx] = block.copy(content = it) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textStyle = if (block.type == NoteBlockType.CODE) {
+                                        MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+                                    } else if (block.type in listOf(NoteBlockType.HEADING_1, NoteBlockType.HEADING_2)) {
+                                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                                    } else {
+                                        MaterialTheme.typography.bodyLarge
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    minLines = if (block.type == NoteBlockType.CODE) 2 else 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,395 @@
+package com.wateera.app.ui.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.wateera.app.core.database.EnergyLevel
+import com.wateera.app.core.database.TaskEntity
+import com.wateera.app.core.feature.FeatureFlags
+import com.wateera.app.core.feature.WateeraFeature
+import com.wateera.app.core.prayer.PrayerEngine
+import com.wateera.app.core.preferences.AppLocaleMode
+import com.wateera.app.core.preferences.UserPreferences
+import com.wateera.app.core.theme.LocalGentleMode
+import com.wateera.app.ui.components.MorningEveningRitualSheet
+import com.wateera.app.ui.components.WateeraTaskCard
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun TodayScreen(
+    prefs: UserPreferences,
+    flags: FeatureFlags,
+    tasks: List<TaskEntity>,
+    todayEpochDay: Long,
+    onToggleTask: (TaskEntity) -> Unit,
+    onSnoozeTask: (TaskEntity) -> Unit,
+    onDeleteTask: (String) -> Unit,
+    onApplyTemplate: (String) -> Unit,
+    onToggleGroupByPrayer: (Boolean) -> Unit,
+    onOpenSearch: () -> Unit,
+    onRollToTomorrow: () -> Unit,
+    onSaveReflection: (String) -> Unit,
+    onReplan: () -> Unit
+) {
+    val gentleMode = LocalGentleMode.current
+    val today = remember { LocalDate.now() }
+    val todayTasks = remember(tasks, todayEpochDay) {
+        tasks.filter { it.scheduledEpochDay == todayEpochDay || (it.scheduledEpochDay == null && !it.isCompleted) }
+    }
+    val pendingTasks = remember(todayTasks) { todayTasks.filter { !it.isCompleted } }
+    val completedCount = todayTasks.count { it.isCompleted }
+    val progress = if (todayTasks.isEmpty()) 0f else completedCount.toFloat() / todayTasks.size.toFloat()
+    val topThree = remember(todayTasks) { todayTasks.filter { it.isTopThree }.take(3) }
+
+    var showMorningSheet by remember { mutableStateOf(false) }
+    var showEveningSheet by remember { mutableStateOf(false) }
+    var energyFilter by remember { mutableStateOf<EnergyLevel?>(null) }
+
+    val hour = LocalTime.now().hour
+    val greeting = when (prefs.localeMode) {
+        AppLocaleMode.EGYPTIAN -> when (hour) {
+            in 4..11 -> "صباح الفل يا ${prefs.nickname}، يومك رايق النهاردة"
+            in 12..16 -> "نهارك سعيد يا ${prefs.nickname}، كمّل على وتيرتك"
+            in 17..21 -> "مساء الفل يا ${prefs.nickname}، قرّبنا نخلص اليوم"
+            else -> "تصبح على خير يا ${prefs.nickname}، ريّح بالك"
+        }
+        AppLocaleMode.MSA -> when (hour) {
+            in 4..11 -> "صباح الخير ${prefs.nickname}، نتمنى لك يوماً مثمراً"
+            in 12..17 -> "مساء الخير ${prefs.nickname}، استمر بوتيرة هادئة"
+            else -> "ليلة هادئة ${prefs.nickname}، استرح جيداً"
+        }
+        AppLocaleMode.ENGLISH -> when (hour) {
+            in 4..11 -> "Good morning ${prefs.nickname}, ready for a calm day"
+            in 12..17 -> "Good afternoon ${prefs.nickname}, keep a steady pace"
+            else -> "Good evening ${prefs.nickname}, wrap up gently"
+        }
+    }
+
+    val isArabic = prefs.localeMode != AppLocaleMode.ENGLISH
+    val gregDate = today.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", if (isArabic) Locale("ar") else Locale.ENGLISH))
+    val hijriDate = PrayerEngine.formatHijriDate(today, prefs.hijriOffsetDays, isArabic)
+    val totalPlannedMin = pendingTasks.sumOf { it.durationMinutes }
+    val overbooked = !gentleMode && totalPlannedMin > prefs.dailyCapacityMinutes
+
+    val filteredTasks = remember(todayTasks, energyFilter) {
+        if (energyFilter == null) todayTasks
+        else todayTasks.filter { it.energyLevel == energyFilter?.name }
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Header + Search
+        item(key = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "$gregDate  •  $hijriDate",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (flags.isEnabled(WateeraFeature.GLOBAL_FTS_SEARCH_TRASH)) {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(Icons.Default.Search, contentDescription = "Search")
+                    }
+                }
+            }
+        }
+
+        // Progress + Wavy indicator
+        item(key = "progress") {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (todayTasks.isNotEmpty() && completedCount == todayTasks.size) {
+                                "الله ينوّر! قفّلت يومك على التمام"
+                            } else {
+                                "إنجاز النهاردة: $completedCount من ${todayTasks.size}"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (!gentleMode) {
+                            Text(
+                                "${(progress * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LinearWavyProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (overbooked) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "اليوم مزحوم شوية ($totalPlannedMin د)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF92400E)
+                            )
+                            TextButton(onClick = onReplan) {
+                                Text("رتّب اللي فاضل", color = Color(0xFF92400E))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Morning / Evening Rituals strip
+        if (flags.isEnabled(WateeraFeature.MORNING_EVENING_RITUALS)) {
+            item(key = "rituals") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showMorningSheet = true },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.WbSunny, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("تخطيط الصبح", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showEveningSheet = true },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("قفل اليوم", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top 3 Focus Card
+        if (topThree.isNotEmpty()) {
+            item(key = "top3") {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("أهم 3 حاجات النهاردة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        topThree.forEach { task ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onToggleTask(task) }
+                                    .padding(vertical = 4.dp, horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (task.isCompleted) Color(0xFF16A34A) else MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(task.title, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Quick Templates Drawer
+        item(key = "templates") {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("صلوات", "أذكار", "قرآن", "رياضة", "قراءة", "شرب مياه")) { tpl ->
+                    AssistChip(onClick = { onApplyTemplate(tpl) }, label = { Text("+ $tpl") })
+                }
+            }
+        }
+
+        // Optional Energy Monitor filter
+        if (flags.isEnabled(WateeraFeature.ENERGY_MONITOR)) {
+            item(key = "energy") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(
+                            selected = energyFilter == null,
+                            onClick = { energyFilter = null },
+                            label = { Text("الكل") }
+                        )
+                    }
+                    items(EnergyLevel.entries) { level ->
+                        FilterChip(
+                            selected = energyFilter == level,
+                            onClick = { energyFilter = if (energyFilter == level) null else level },
+                            label = { Text(level.labelArEg) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Optional Prayer Interval grouping switch chip
+        if (flags.isEnabled(WateeraFeature.PRAYER_ANCHORED_TASKS)) {
+            item(key = "group_toggle") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("مهام يومك", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    FilterChip(
+                        selected = prefs.groupByPrayerIntervals,
+                        onClick = { onToggleGroupByPrayer(!prefs.groupByPrayerIntervals) },
+                        label = { Text("تقسيم بالصلوات") }
+                    )
+                }
+            }
+        }
+
+        // Empty state or task list
+        if (filteredTasks.isEmpty()) {
+            item(key = "empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "مفيش وراك حاجة دلوقتي.. خدلك نفس وروق! 🌿",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            items(filteredTasks, key = { it.id }) { task ->
+                WateeraTaskCard(
+                    task = task,
+                    onToggleComplete = { onToggleTask(task) },
+                    onSnooze = { onSnoozeTask(task) },
+                    onDelete = { onDeleteTask(task.id) },
+                    onClick = { onToggleTask(task) }
+                )
+            }
+        }
+    }
+
+    if (showMorningSheet) {
+        MorningEveningRitualSheet(
+            isMorning = true,
+            pendingTasks = pendingTasks,
+            completedCount = completedCount,
+            dailyCapacityMinutes = prefs.dailyCapacityMinutes,
+            onDismiss = { showMorningSheet = false },
+            onRollToTomorrow = onRollToTomorrow,
+            onSaveReflection = onSaveReflection
+        )
+    }
+
+    if (showEveningSheet) {
+        MorningEveningRitualSheet(
+            isMorning = false,
+            pendingTasks = pendingTasks,
+            completedCount = completedCount,
+            dailyCapacityMinutes = prefs.dailyCapacityMinutes,
+            onDismiss = { showEveningSheet = false },
+            onRollToTomorrow = onRollToTomorrow,
+            onSaveReflection = onSaveReflection
+        )
+    }
+}

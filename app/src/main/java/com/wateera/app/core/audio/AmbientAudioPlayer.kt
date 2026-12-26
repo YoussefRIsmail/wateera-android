@@ -1,0 +1,155 @@
+package com.wateera.app.core.audio
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
+enum class AmbientTrack(val labelArEg: String, val labelEn: String) {
+    NONE("بدون صوت", "Off"),
+    RAIN("مطر هادي", "Soft Rain"),
+    BROWN_NOISE("ضوضاء بنية", "Brown Noise"),
+    CAFE("كافيه رايق", "Quiet Cafe"),
+    FOREST("رياح الغابة", "Forest Wind")
+}
+
+/**
+ * 100% offline procedural ambient audio engine using AudioTrack.
+ * Zero network dependencies, zero missing raw assets, smooth real-time volume control.
+ */
+@Singleton
+class AmbientAudioPlayer @Inject constructor() {
+    private val sampleRate = 22050
+    private var audioJob: Job? = null
+    private var currentTrack: AmbientTrack = AmbientTrack.NONE
+    @Volatile
+    private var volume: Float = 0.45f
+
+    fun setVolume(value: Float) {
+        volume = value.coerceIn(0f, 1f)
+    }
+
+    fun play(track: AmbientTrack) {
+        if (track == currentTrack && audioJob?.isActive == true) return
+        stop()
+        currentTrack = track
+        if (track == AmbientTrack.NONE) return
+
+        audioJob = CoroutineScope(Dispatchers.Default).launch {
+            val minBuf = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            ).coerceAtLeast(4096)
+
+            val audioTrack = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(minBuf)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+
+            val buffer = ShortArray(1024)
+            var lastOut = 0.0
+            var phase = 0.0
+            audioTrack.play()
+            try {
+                while (isActive) {
+                    val v = volume
+                    for (i in buffer.indices) {
+                        val white = Random.nextDouble(-1.0, 1.0)
+                        val sample = when (track) {
+                            AmbientTrack.BROWN_NOISE -> {
+                                lastOut = (lastOut + 0.02 * white) / 1.02
+                                lastOut * 2.8
+                            }
+                            AmbientTrack.RAIN -> {
+                                lastOut = lastOut * 0.72 + white * 0.28
+                                lastOut * 0.9
+                            }
+                            AmbientTrack.FOREST -> {
+                                phase += 0.00018
+                                val swell = 0.55 + 0.45 * sin(phase)
+                                lastOut = lastOut * 0.88 + white * 0.12
+                                lastOut * swell * 1.4
+                            }
+                            AmbientTrack.CAFE -> {
+                                phase += 0.0003
+                                val murmur = 0.7 + 0.3 * sin(phase * 1.7)
+                                lastOut = lastOut * 0.82 + white * 0.18
+                                lastOut * murmur * 1.1
+                            }
+                            AmbientTrack.NONE -> 0.0
+                        }
+                        buffer[i] = (sample * v * Short.MAX_VALUE * 0.65).toInt()
+                            .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                            .toShort()
+                    }
+                    audioTrack.write(buffer, 0, buffer.size)
+                }
+            } finally {
+                runCatching { audioTrack.stop() }
+                audioTrack.release()
+            }
+        }
+    }
+
+    fun playCompletionChime() {
+        CoroutineScope(Dispatchers.Default).launch {
+            val durationSamples = sampleRate / 2
+            val pcm = ShortArray(durationSamples) { i ->
+                val t = i.toDouble() / sampleRate
+                val env = (1.0 - i.toDouble() / durationSamples).coerceAtLeast(0.0)
+                val tone = sin(2.0 * PI * 523.25 * t) * 0.6 + sin(2.0 * PI * 659.25 * t) * 0.4
+                (tone * env * 0.5 * Short.MAX_VALUE).toInt().toShort()
+            }
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(pcm.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            track.write(pcm, 0, pcm.size)
+            track.play()
+            kotlinx.coroutines.delay(550)
+            track.release()
+        }
+    }
+
+    fun stop() {
+        audioJob?.cancel()
+        audioJob = null
+        currentTrack = AmbientTrack.NONE
+    }
+}

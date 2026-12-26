@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وتيرة</string>
+    <string name="tile_quick_task">مهمة سريعة</string>
+    <string name="shortcut_add_task">إضافة مهمة</string>
+    <string name="shortcut_pomodoro">بومودورو</string>
+    <string name="shortcut_new_note">ملاحظة جديدة</string>
+    <string name="shortcut_athkar">الأذكار</string>
+
+    <string name="widget_today_title">مهام اليوم</string>
+    <string name="widget_today_desc">قائمة مهام اليوم التفاعلية وإضافة سريعة</string>
+    <string name="widget_prayer_title">مواقيت الصلاة</string>
+    <string name="widget_prayer_desc">العد التنازلي للصلاة القادمة والتاريخ الهجري</string>
+    <string name="widget_habits_title">متابعة العادات</string>
+    <string name="widget_habits_desc">شريط سريع لتسجيل العادات اليومية</string>
+    <string name="widget_countdown_title">العد التنازلي</string>
+    <string name="widget_countdown_desc">الأيام المتبقية للحدث القادم أو بدء بومودورو</string>
+
+    <string name="nav_today">اليوم</string>
+    <string name="nav_plans">الخطط</string>
+    <string name="nav_habits">العادات</string>
+    <string name="nav_worship">العبادة</string>
+    <string name="nav_notebook">الدفتر</string>
+    <string name="nav_roadmaps">المسارات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_more">المزيد</string>
+
+    <string name="greeting_morning">صباح الخير %1$s، نتمنى لك يوماً مثمراً</string>
+    <string name="greeting_afternoon">مساء الخير %1$s، استمر بوتيرة هادئة</string>
+    <string name="greeting_evening">مساء الخير %1$s، حان وقت التلخيص الهادئ</string>
+    <string name="greeting_night">ليلة هادئة %1$s، استرح جيداً</string>
+    <string name="empty_today">لا توجد مهام حالياً، استمتع بوقتك</string>
+    <string name="toast_task_completed">أحسنت! تم إنجاز المهمة</string>
+    <string name="all_tasks_done">ممتاز! أنجزت جميع مهام اليوم</string>
+    <string name="overbooked_warning">جدول اليوم مزدحم، هل تود تأجيل بعض المهام؟</string>
+    <string name="replan_button">إعادة جدولة المتبقي</string>
+    <string name="streak_freeze_active">السلسلة محفوظة اليوم</string>
+    <string name="feature_studio_title">مركز الميزات والتخصيص</string>
+    <string name="voice_ramble_cta">تحدث وسأحول كلامك لمهام</string>
+
+    <string name="notif_channel_tasks">تذكيرات المهام</string>
+    <string name="notif_channel_prayers">تنبيهات الصلاة والأذان</string>
+    <string name="notif_channel_pomodoro">مؤقت بومودورو للتركيز</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wateera</string>
+    <string name="tile_quick_task">Quick Task</string>
+    <string name="shortcut_add_task">Add task</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_new_note">New note</string>
+    <string name="shortcut_athkar">Athkar</string>
+
+    <string name="widget_today_title">Wateera Today</string>
+    <string name="widget_today_desc">Interactive today tasks and quick add</string>
+    <string name="widget_prayer_title">Prayer Countdown</string>
+    <string name="widget_prayer_desc">Next prayer countdown and Hijri date</string>
+    <string name="widget_habits_title">Habit Check-in</string>
+    <string name="widget_habits_desc">One-tap daily habit progress strip</string>
+    <string name="widget_countdown_title">Countdown &amp; Focus</string>
+    <string name="widget_countdown_desc">Days left to milestone or launch Pomodoro</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_plans">Plans</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_worship">Worship</string>
+    <string name="nav_notebook">Notebook</string>
+    <string name="nav_roadmaps">Roadmaps</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_more">More</string>
+
+    <string name="greeting_morning">Good morning %1$s, ready for a calm day</string>
+    <string name="greeting_afternoon">Good afternoon %1$s, keep a steady pace</string>
+    <string name="greeting_evening">Good evening %1$s, wrap up gently</string>
+    <string name="greeting_night">Peaceful night %1$s, rest well</string>
+    <string name="empty_today">All clear for now — take a breather!</string>
+    <string name="toast_task_completed">Nice work! Task completed</string>
+    <string name="all_tasks_done">Day complete — well done!</string>
+    <string name="overbooked_warning">Today looks packed — move a task to tomorrow?</string>
+    <string name="replan_button">Replan remaining</string>
+    <string name="streak_freeze_active">Streak safely paused today</string>
+    <string name="feature_studio_title">Feature Studio</string>
+    <string name="voice_ramble_cta">Ramble it out, I\'ll organize it</string>
+
+    <string name="notif_channel_tasks">Task Reminders</string>
+    <string name="notif_channel_prayers">Prayer &amp; Adhan Alerts</string>
+    <string name="notif_channel_pomodoro">Pomodoro Focus Timer</string>
+</resources>

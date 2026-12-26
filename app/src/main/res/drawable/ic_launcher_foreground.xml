@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Calm rhythmic wave symbolizing Wateera (وَتيرة) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,62 C34,36 44,36 54,54 C64,72 74,72 84,42"
+        android:strokeColor="#F4E4C1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8" />
+    <path
+        android:fillColor="#E9C46A"
+        android:pathData="M54,32 m-5,0 a5,5 0,1,0 10,0 a5,5 0,1,0 -10,0" />
+</vector>

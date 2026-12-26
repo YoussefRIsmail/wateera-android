@@ -1,0 +1,548 @@
+package com.wateera.app.ui.components
+
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Snooze
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.wateera.app.core.database.PrayerAnchor
+import com.wateera.app.core.database.TaskEntity
+import com.wateera.app.core.nlp.ArabicTaskNlpParser
+import com.wateera.app.core.prayer.DailyPrayerTimes
+import com.wateera.app.core.theme.LocalGentleMode
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+@Composable
+fun WateeraTaskCard(
+    task: TaskEntity,
+    onToggleComplete: () -> Unit,
+    onSnooze: () -> Unit,
+    onDelete: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val gentleMode = LocalGentleMode.current
+    val scope = rememberCoroutineScope()
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onToggleComplete()
+                    scope.launch { dismissState.reset() }
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    onSnooze()
+                    scope.launch { dismissState.reset() }
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+        },
+        backgroundContent = {
+            val bgColor by animateColorAsState(
+                when (dismissState.targetValue) {
+                    SwipeToDismissBoxValue.StartToEnd -> Color(0xFF16A34A)
+                    SwipeToDismissBoxValue.EndToStart -> Color(0xFFD97706)
+                    SwipeToDismissBoxValue.Settled -> MaterialTheme.colorScheme.surfaceVariant
+                },
+                label = "swipe_bg"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(bgColor)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
+                    Alignment.CenterStart
+                } else {
+                    Alignment.CenterEnd
+                }
+            ) {
+                Icon(
+                    imageVector = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
+                        Icons.Default.Check
+                    } else {
+                        Icons.Default.Snooze
+                    },
+                    contentDescription = null,
+                    tint = Color.White
+                )
+            }
+        }
+    ) {
+        val priorityColor = when {
+            gentleMode -> MaterialTheme.colorScheme.primary
+            task.priority == 1 -> Color(0xFFDC2626)
+            task.priority == 2 -> Color(0xFFD97706)
+            task.priority == 3 -> Color(0xFF2563EB)
+            else -> MaterialTheme.colorScheme.outline
+        }
+        val today = LocalDate.now().toEpochDay()
+        val isOverdue = !gentleMode && !task.isCompleted && task.deadlineEpochDay != null && task.deadlineEpochDay < today
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .border(
+                    width = 1.dp,
+                    color = if (isOverdue) Color(0xFFDC2626).copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .clickable(onClick = onClick),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onToggleComplete()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
+                        contentDescription = null,
+                        tint = if (task.isCompleted) Color(0xFF16A34A) else priorityColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (task.isTopThree && !task.isCompleted) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFE9C46A),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(
+                            text = task.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        task.startTimeMinutes?.let { mins ->
+                            MiniMetaChip(
+                                icon = Icons.Default.Schedule,
+                                text = "${DailyPrayerTimes.formatMinutes12h(mins)} • ${task.durationMinutes}د"
+                            )
+                        }
+                        if (task.prayerAnchor != PrayerAnchor.NONE.name) {
+                            val anchor = runCatching { PrayerAnchor.valueOf(task.prayerAnchor) }.getOrDefault(PrayerAnchor.NONE)
+                            MiniMetaChip(
+                                icon = Icons.Default.Flag,
+                                text = "${if (task.prayerOffsetMinutes < 0) "قبل" else "بعد"} ${anchor.labelArEg}"
+                            )
+                        }
+                        if (task.projectName.isNotBlank()) {
+                            MiniMetaChip(icon = Icons.Default.Bolt, text = "#${task.projectName}")
+                        }
+                        if (isOverdue) {
+                            Text(
+                                text = "متأخر عن الميعاد",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniMetaChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(3.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun QuickAddTaskSheet(
+    onDismiss: () -> Unit,
+    onAddNlp: (String) -> Unit,
+    onOpenVoiceRamble: () -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    val preview = remember(input) {
+        if (input.isBlank()) null else ArabicTaskNlpParser.parse(input)
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                "إضافة مهمة ذكية",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "اكتب بالعامية مثلاً: \"مذاكرة كود بكرة الساعة 7 بالليل ~45د !1 #تطوير\"",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("عايز تعمل إيه؟") },
+                trailingIcon = {
+                    IconButton(onClick = onOpenVoiceRamble) {
+                        Icon(Icons.Default.Mic, contentDescription = "Voice Ramble")
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                singleLine = false,
+                maxLines = 3
+            )
+            if (preview != null) {
+                Spacer(Modifier.height(10.dp))
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("المدة: ${preview.durationMinutes}د", style = MaterialTheme.typography.labelMedium)
+                        Text("الأولوية: !${preview.priority}", style = MaterialTheme.typography.labelMedium)
+                        if (preview.prayerAnchor != PrayerAnchor.NONE) {
+                            Text("صلاة: ${preview.prayerAnchor.labelArEg}", style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (preview.startTimeMinutes != null) {
+                            Text("الساعة: ${DailyPrayerTimes.formatMinutes12h(preview.startTimeMinutes)}", style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (preview.projectName.isNotBlank()) {
+                            Text("#${preview.projectName}", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onOpenVoiceRamble,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("فضفض بصوتك")
+                }
+                Button(
+                    onClick = {
+                        if (input.isNotBlank()) {
+                            onAddNlp(input)
+                            onDismiss()
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = input.isNotBlank()
+                ) {
+                    Text("إضافة")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun VoiceRambleSheet(
+    onDismiss: () -> Unit,
+    onConfirmBatch: (List<TaskEntity>) -> Unit
+) {
+    var transcript by remember { mutableStateOf("") }
+    val drafts = remember(transcript) {
+        if (transcript.isBlank()) emptyList() else ArabicTaskNlpParser.splitVoiceRamble(transcript)
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                transcript = if (transcript.isBlank()) spoken else "$transcript، $spoken"
+            }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text("فضفض بمهامك", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "احكي اللي في دماغك وهنقطّعه لمهام جاهزة في ثانية",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "احكي اللي وراك النهاردة...")
+                    }
+                    runCatching { speechLauncher.launch(intent) }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Mic, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("ابدأ الكلام (عربي مصري / فصحى / English)")
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = transcript,
+                onValueChange = { transcript = it },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                label = { Text("النص (أو اكتب كذا مهمة مفصولين بفاصلة أو 'وكمان')") },
+                shape = RoundedCornerShape(14.dp)
+            )
+            if (drafts.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text("المهام اللي استخرجناها (${drafts.size}):", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                drafts.take(6).forEach { draft ->
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(draft.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("إلغاء") }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    enabled = drafts.isNotEmpty(),
+                    onClick = {
+                        onConfirmBatch(drafts.map { it.toEntity() })
+                        onDismiss()
+                    }
+                ) {
+                    Text("إضافة الكل (${drafts.size})")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MorningEveningRitualSheet(
+    isMorning: Boolean,
+    pendingTasks: List<TaskEntity>,
+    completedCount: Int,
+    dailyCapacityMinutes: Int,
+    onDismiss: () -> Unit,
+    onRollToTomorrow: () -> Unit,
+    onSaveReflection: (String) -> Unit
+) {
+    var reflection by remember { mutableStateOf("") }
+    val totalMinutes = pendingTasks.sumOf { it.durationMinutes }
+    val overbooked = totalMinutes > dailyCapacityMinutes
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                if (isMorning) "تخطيط الصبح (30 ثانية)" else "قفل اليوم بسلام",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(12.dp))
+            if (isMorning) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (overbooked) Color(0xFFFEF3C7) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("إجمالي المخطط النهاردة: $totalMinutes دقيقة / $dailyCapacityMinutes دقيقة", fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (overbooked) "خلي بالك، اليوم مزحوم شوية.. تحب نرحّل حاجة لبكرة؟"
+                            else "توازن ممتاز! يومك في حدود طاقتك.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text("تمام، يلا نبدأ!")
+                }
+            } else {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("أنجزت النهاردة $completedCount مهام!", fontWeight = FontWeight.Bold)
+                        Text("متبقي ${pendingTasks.size} مهام غير مكتملة", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = reflection,
+                    onValueChange = { reflection = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("جملة محاسبة أو امتنان عن النهاردة (اختياري)") },
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (pendingTasks.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                onRollToTomorrow()
+                                if (reflection.isNotBlank()) onSaveReflection(reflection)
+                                onDismiss()
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("ترحيل الباقي لبكرة")
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (reflection.isNotBlank()) onSaveReflection(reflection)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("قفل اليوم")
+                    }
+                }
+            }
+        }
+    }
+}

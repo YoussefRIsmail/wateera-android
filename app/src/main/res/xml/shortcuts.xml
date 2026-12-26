@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_add"
+        android:shortcutShortLabel="@string/shortcut_add_task">
+        <intent
+            android:action="com.wateera.app.ACTION_QUICK_ADD"
+            android:targetPackage="com.wateera.app"
+            android:targetClass="com.wateera.app.system.QuickAddActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="start_pomodoro"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_add"
+        android:shortcutShortLabel="@string/shortcut_pomodoro">
+        <intent
+            android:action="com.wateera.app.ACTION_POMODORO"
+            android:targetPackage="com.wateera.app"
+            android:targetClass="com.wateera.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_note"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_add"
+        android:shortcutShortLabel="@string/shortcut_new_note">
+        <intent
+            android:action="com.wateera.app.ACTION_NEW_NOTE"
+            android:targetPackage="com.wateera.app"
+            android:targetClass="com.wateera.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_athkar"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_add"
+        android:shortcutShortLabel="@string/shortcut_athkar">
+        <intent
+            android:action="com.wateera.app.ACTION_ATHKAR"
+            android:targetPackage="com.wateera.app"
+            android:targetClass="com.wateera.app.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,509 @@
+package com.wateera.app.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.FileProvider
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wateera.app.core.alarms.AlarmScheduler
+import com.wateera.app.core.audio.AmbientAudioPlayer
+import com.wateera.app.core.audio.AmbientTrack
+import com.wateera.app.core.database.CountdownEntity
+import com.wateera.app.core.database.GlobalSearchFtsEntity
+import com.wateera.app.core.database.HabitEntity
+import com.wateera.app.core.database.HabitLogEntity
+import com.wateera.app.core.database.LearningResourceEntity
+import com.wateera.app.core.database.MilestoneEntity
+import com.wateera.app.core.database.NoteBlock
+import com.wateera.app.core.database.NoteEntity
+import com.wateera.app.core.database.PomodoroSessionEntity
+import com.wateera.app.core.database.RoadmapEntity
+import com.wateera.app.core.database.TaskEntity
+import com.wateera.app.core.database.WorshipLogEntity
+import com.wateera.app.core.export.NoteExporter
+import com.wateera.app.core.feature.FeatureFlagRepository
+import com.wateera.app.core.feature.FeatureFlags
+import com.wateera.app.core.feature.FeaturePreset
+import com.wateera.app.core.feature.WateeraFeature
+import com.wateera.app.core.nlp.ArabicTaskNlpParser
+import com.wateera.app.core.prayer.CityPreset
+import com.wateera.app.core.prayer.DailyPrayerTimes
+import com.wateera.app.core.prayer.PrayerEngine
+import com.wateera.app.core.preferences.AppLocaleMode
+import com.wateera.app.core.preferences.CalculationMethod
+import com.wateera.app.core.preferences.LockScope
+import com.wateera.app.core.preferences.PreferencesRepository
+import com.wateera.app.core.preferences.ThemeMode
+import com.wateera.app.core.preferences.UserPreferences
+import com.wateera.app.core.preferences.WateeraFont
+import com.wateera.app.core.repository.WateeraRepository
+import com.wateera.app.core.security.CryptoBackupManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
+
+data class PomodoroState(
+    val totalSeconds: Int = 25 * 60,
+    val remainingSeconds: Int = 25 * 60,
+    val isRunning: Boolean = false,
+    val isBreak: Boolean = false,
+    val linkedTaskId: String? = null,
+    val linkedTaskTitle: String = "",
+    val ambientTrack: AmbientTrack = AmbientTrack.NONE,
+    val ambientVolume: Float = 0.45f
+)
+
+@HiltViewModel
+class WateeraViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+    val repository: WateeraRepository,
+    private val featureFlagRepository: FeatureFlagRepository,
+    private val preferencesRepository: PreferencesRepository,
+    private val alarmScheduler: AlarmScheduler,
+    private val ambientAudioPlayer: AmbientAudioPlayer,
+    private val cryptoBackupManager: CryptoBackupManager
+) : ViewModel() {
+
+    val todayEpochDay: Long = LocalDate.now().toEpochDay()
+
+    val featureFlags: StateFlow<FeatureFlags> = featureFlagRepository.featureFlags
+        .stateIn(viewModelScope, SharingStarted.Eagerly, FeatureFlags())
+
+    val prefs: StateFlow<UserPreferences> = preferencesRepository.preferences
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UserPreferences())
+
+    val tasks: StateFlow<List<TaskEntity>> = repository.tasks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val trashedTasks: StateFlow<List<TaskEntity>> = repository.trashedTasks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val habits: StateFlow<List<HabitEntity>> = repository.habits
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val habitLogs: StateFlow<List<HabitLogEntity>> = repository.observeHabitLogs(todayEpochDay - 365)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val roadmaps: StateFlow<List<RoadmapEntity>> = repository.roadmaps
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val milestones: StateFlow<List<MilestoneEntity>> = repository.milestones
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val resources: StateFlow<List<LearningResourceEntity>> = repository.resources
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val notes: StateFlow<List<NoteEntity>> = repository.notes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val trashedNotes: StateFlow<List<NoteEntity>> = repository.trashedNotes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val todayWorship: StateFlow<WorshipLogEntity?> = repository.observeWorshipDay(todayEpochDay)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val countdowns: StateFlow<List<CountdownEntity>> = repository.countdowns
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val pomodoroSessions: StateFlow<List<PomodoroSessionEntity>> = repository.pomodoroSessions
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _searchResults = MutableStateFlow<List<GlobalSearchFtsEntity>>(emptyList())
+    val searchResults: StateFlow<List<GlobalSearchFtsEntity>> = _searchResults.asStateFlow()
+
+    private val _toastMessage = MutableSharedFlow<String>()
+    val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
+
+    private val _pomodoro = MutableStateFlow(PomodoroState())
+    val pomodoro: StateFlow<PomodoroState> = _pomodoro.asStateFlow()
+    private var pomodoroJob: Job? = null
+
+    private val _appUnlocked = MutableStateFlow(false)
+    val appUnlocked: StateFlow<Boolean> = _appUnlocked.asStateFlow()
+
+    private val _notebookUnlocked = MutableStateFlow(false)
+    val notebookUnlocked: StateFlow<Boolean> = _notebookUnlocked.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.seedStarterDataIfEmpty()
+            val p = preferencesRepository.preferences.first()
+            repository.purgeExpiredTrash(p.trashRetentionDays)
+            val prayers = computeTodayPrayers(p)
+            repository.resolvePrayerAnchoredTasks(prayers)
+            _pomodoro.value = _pomodoro.value.copy(
+                totalSeconds = p.pomodoroWorkMinutes * 60,
+                remainingSeconds = p.pomodoroWorkMinutes * 60
+            )
+        }
+    }
+
+    fun computeTodayPrayers(p: UserPreferences = prefs.value, date: LocalDate = LocalDate.now()): DailyPrayerTimes =
+        PrayerEngine.calculate(
+            date = date,
+            latitude = p.latitude,
+            longitude = p.longitude,
+            timeZoneId = p.timeZoneId,
+            method = p.calculationMethod,
+            hanafiAsr = p.hanafiAsr
+        )
+
+    fun notify(msg: String) {
+        viewModelScope.launch { _toastMessage.emit(msg) }
+    }
+
+    fun setAppUnlocked(unlocked: Boolean) { _appUnlocked.value = unlocked }
+    fun setNotebookUnlocked(unlocked: Boolean) { _notebookUnlocked.value = unlocked }
+
+    // Onboarding & Locale
+    fun completeOnboarding(nickname: String, locale: AppLocaleMode) {
+        viewModelScope.launch {
+            preferencesRepository.completeOnboarding(nickname, locale)
+            applyLocale(locale)
+            val prayers = computeTodayPrayers(prefs.value)
+            alarmScheduler.scheduleDailyPrayers(prayers, prefs.value.preAdhanMinutes)
+        }
+    }
+
+    fun setLocale(locale: AppLocaleMode) {
+        viewModelScope.launch {
+            preferencesRepository.setLocale(locale)
+            applyLocale(locale)
+        }
+    }
+
+    private fun applyLocale(locale: AppLocaleMode) {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(locale.tag))
+    }
+
+    // Feature Flags
+    fun toggleFeature(feature: WateeraFeature, enabled: Boolean) {
+        viewModelScope.launch { featureFlagRepository.setFeatureEnabled(feature, enabled) }
+    }
+
+    fun applyPreset(preset: FeaturePreset) {
+        viewModelScope.launch { featureFlagRepository.applyPreset(preset) }
+    }
+
+    // Preferences
+    fun setNickname(name: String) = viewModelScope.launch { preferencesRepository.setNickname(name) }
+    fun setThemePreset(id: String) = viewModelScope.launch { preferencesRepository.setThemePreset(id) }
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+    fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setDynamicColor(enabled) }
+    fun setFontFamily(font: WateeraFont) = viewModelScope.launch { preferencesRepository.setFontFamily(font) }
+    fun setFontScaleStep(step: Int) = viewModelScope.launch { preferencesRepository.setFontScaleStep(step) }
+    fun setExpressiveMotion(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setExpressiveMotion(enabled) }
+    fun setGroupByPrayer(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setGroupByPrayer(enabled) }
+    fun setDailyCapacity(minutes: Int) = viewModelScope.launch { preferencesRepository.setDailyCapacity(minutes) }
+    fun setCity(city: CityPreset) = viewModelScope.launch {
+        preferencesRepository.setCity(city.nameAr, city.lat, city.lon, city.timeZoneId)
+        preferencesRepository.setCalculationMethod(city.defaultMethod)
+        val prayers = PrayerEngine.calculate(LocalDate.now(), city.lat, city.lon, city.timeZoneId, city.defaultMethod, prefs.value.hanafiAsr)
+        repository.resolvePrayerAnchoredTasks(prayers)
+        alarmScheduler.scheduleDailyPrayers(prayers, prefs.value.preAdhanMinutes)
+    }
+    fun setCalculationMethod(method: CalculationMethod) = viewModelScope.launch { preferencesRepository.setCalculationMethod(method) }
+    fun setHanafiAsr(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setHanafiAsr(enabled) }
+    fun setHijriOffset(days: Int) = viewModelScope.launch { preferencesRepository.setHijriOffset(days) }
+    fun setPreAdhanMinutes(min: Int) = viewModelScope.launch { preferencesRepository.setPreAdhanMinutes(min) }
+    fun setRamadanMode(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setRamadanMode(enabled) }
+    fun setTrashRetentionDays(days: Int) = viewModelScope.launch { preferencesRepository.setTrashRetentionDays(days) }
+    fun setLockScope(scope: LockScope) = viewModelScope.launch { preferencesRepository.setLockScope(scope) }
+    fun setPrivacyBlur(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setPrivacyBlur(enabled) }
+    fun setKhatmahTargetDays(days: Int) = viewModelScope.launch { preferencesRepository.setKhatmahTargetDays(days) }
+    fun setQadaFastingTotal(days: Int) = viewModelScope.launch { preferencesRepository.setQadaFastingTotal(days) }
+    fun setExcusedPause(active: Boolean) = viewModelScope.launch { preferencesRepository.setExcusedPauseActive(active) }
+
+    // Tasks
+    fun addTaskFromNlp(raw: String, scheduledDay: Long = todayEpochDay) {
+        if (raw.isBlank()) return
+        viewModelScope.launch {
+            val draft = ArabicTaskNlpParser.parse(raw, LocalDate.ofEpochDay(scheduledDay))
+            val entity = draft.toEntity(scheduledDay)
+            repository.saveTask(entity)
+            if (entity.prayerAnchor != "NONE") {
+                repository.resolvePrayerAnchoredTasks(computeTodayPrayers())
+            }
+            notify("تمت إضافة المهمة ✓")
+        }
+    }
+
+    fun addTasksBatch(tasks: List<TaskEntity>) {
+        viewModelScope.launch {
+            tasks.forEach { repository.saveTask(it) }
+            notify("تمت إضافة ${tasks.size} مهام ✓")
+        }
+    }
+
+    fun saveTask(task: TaskEntity) = viewModelScope.launch { repository.saveTask(task) }
+
+    fun toggleTaskComplete(task: TaskEntity) {
+        viewModelScope.launch {
+            val done = repository.toggleTaskComplete(task)
+            if (done) {
+                if (featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
+                    preferencesRepository.addXp(25)
+                }
+                val msg = when (prefs.value.localeMode) {
+                    AppLocaleMode.EGYPTIAN -> "عاش يا بطل! شطبت مهمة"
+                    AppLocaleMode.MSA -> "أحسنت! تم إنجاز المهمة"
+                    AppLocaleMode.ENGLISH -> "Nice work! Task completed"
+                }
+                notify(msg)
+            }
+        }
+    }
+
+    fun snoozeTask(task: TaskEntity) = viewModelScope.launch {
+        repository.snoozeTaskToTomorrow(task)
+        notify("تم تأجيل المهمة لبكرة")
+    }
+
+    fun deleteTask(id: String) = viewModelScope.launch {
+        repository.deleteTask(id)
+        notify("اتنقلت لسلة المحذوفات")
+    }
+
+    fun restoreTask(id: String) = viewModelScope.launch { repository.restoreTask(id) }
+
+    fun replanRemaining() = viewModelScope.launch {
+        val now = LocalTime.now()
+        val moved = repository.replanRemaining(todayEpochDay, now.hour * 60 + now.minute)
+        notify(if (moved > 0) "رتّبنا $moved مهام في الأوقات الفاضية!" else "مفيش مهام متأخرة — جدولك تمام")
+    }
+
+    fun rollIncompleteToTomorrow() = viewModelScope.launch {
+        val count = repository.rollIncompleteToTomorrow(todayEpochDay)
+        notify(if (count > 0) "تم ترحيل $count مهام لبكرة" else "قفّلت يومك على التمام!")
+    }
+
+    fun applyQuickTemplate(name: String) {
+        viewModelScope.launch {
+            val entity = when (name) {
+                "صلوات" -> TaskEntity(title = "مراجعة الصلوات الخمس في وقتها", scheduledEpochDay = todayEpochDay, prayerAnchor = "FAJR", prayerOffsetMinutes = 5, durationMinutes = 15, projectName = "عبادة")
+                "أذكار" -> TaskEntity(title = "أذكار الصباح والمساء", scheduledEpochDay = todayEpochDay, prayerAnchor = "ASR", prayerOffsetMinutes = 15, durationMinutes = 10, projectName = "عبادة")
+                "قرآن" -> TaskEntity(title = "ورد القرآن اليومي", scheduledEpochDay = todayEpochDay, prayerAnchor = "FAJR", prayerOffsetMinutes = 20, durationMinutes = 20, projectName = "عبادة")
+                "رياضة" -> TaskEntity(title = "تمرين أو مشي 30 دقيقة", scheduledEpochDay = todayEpochDay, startTimeMinutes = 1050, durationMinutes = 30, energyLevel = "HIGH")
+                "قراءة" -> TaskEntity(title = "قراءة 20 صفحة", scheduledEpochDay = todayEpochDay, startTimeMinutes = 1260, durationMinutes = 25, energyLevel = "LOW")
+                else -> TaskEntity(title = "شرب كوب مياه", scheduledEpochDay = todayEpochDay, durationMinutes = 5, energyLevel = "LOW")
+            }
+            repository.saveTask(entity)
+            repository.resolvePrayerAnchoredTasks(computeTodayPrayers())
+            notify("تمت إضافة \"$name\" ليومك")
+        }
+    }
+
+    // Habits & Countdowns
+    fun saveHabit(habit: HabitEntity) = viewModelScope.launch { repository.saveHabit(habit) }
+    fun deleteHabit(id: String) = viewModelScope.launch { repository.deleteHabit(id) }
+    fun toggleHabit(habit: HabitEntity, epochDay: Long = todayEpochDay, increment: Int = 1) = viewModelScope.launch {
+        repository.toggleHabitLog(habit, epochDay, increment)
+        if (featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
+            preferencesRepository.addXp(15)
+        }
+    }
+    fun freezeHabit(habit: HabitEntity, epochDay: Long = todayEpochDay) = viewModelScope.launch {
+        if (habit.freezeBalance > 0) {
+            repository.freezeHabitDay(habit, epochDay)
+            notify("السلسلة في الأمان النهاردة — يوم راحة")
+        }
+    }
+    fun saveCountdown(countdown: CountdownEntity) = viewModelScope.launch { repository.saveCountdown(countdown) }
+    fun deleteCountdown(id: String) = viewModelScope.launch { repository.deleteCountdown(id) }
+
+    // Worship
+    fun updateWorship(transform: (WorshipLogEntity) -> WorshipLogEntity) {
+        viewModelScope.launch {
+            val current = todayWorship.value ?: WorshipLogEntity(epochDay = todayEpochDay)
+            repository.saveWorshipLog(transform(current))
+        }
+    }
+
+    // Roadmaps & Learning
+    fun saveRoadmap(roadmap: RoadmapEntity) = viewModelScope.launch { repository.saveRoadmap(roadmap) }
+    fun deleteRoadmap(id: String) = viewModelScope.launch { repository.deleteRoadmap(id) }
+    fun saveMilestone(milestone: MilestoneEntity) = viewModelScope.launch { repository.saveMilestone(milestone) }
+    fun deleteMilestone(id: String) = viewModelScope.launch { repository.deleteMilestone(id) }
+    fun saveResource(resource: LearningResourceEntity) = viewModelScope.launch { repository.saveResource(resource) }
+    fun deleteResource(id: String) = viewModelScope.launch { repository.deleteResource(id) }
+
+    fun clipSharedText(sharedText: String) {
+        viewModelScope.launch {
+            val urlRegex = Regex("""https?://\S+""")
+            val url = urlRegex.find(sharedText)?.value.orEmpty()
+            val title = sharedText.replace(url, "").trim().ifBlank {
+                url.removePrefix("https://").removePrefix("http://").take(50).ifBlank { "رابط محفوظ من المشاركة" }
+            }
+            val type = when {
+                "youtube.com" in url || "youtu.be" in url -> "VIDEO"
+                "spotify" in url || "podcast" in url -> "PODCAST"
+                else -> "ARTICLE"
+            }
+            repository.saveResource(LearningResourceEntity(title = title, url = url, type = type))
+            notify("تم الحفظ في مكتبة التعلم!")
+        }
+    }
+
+    // Notes
+    fun saveNote(note: NoteEntity, blocks: List<NoteBlock>) = viewModelScope.launch { repository.saveNote(note, blocks) }
+    fun deleteNote(id: String) = viewModelScope.launch { repository.deleteNote(id) }
+    fun restoreNote(id: String) = viewModelScope.launch { repository.restoreNote(id) }
+    suspend fun getOrCreateDailyNote(epochDay: Long = todayEpochDay): NoteEntity = repository.getOrCreateDailyNote(epochDay)
+
+    fun exportNoteAndShare(context: Context, note: NoteEntity, asPdf: Boolean) {
+        viewModelScope.launch {
+            val blocks = repository.parseBlocks(note.blocksJson)
+            val file = withContext(Dispatchers.IO) {
+                if (asPdf) NoteExporter.exportPdfFile(context, note, blocks)
+                else NoteExporter.exportMarkdownFile(context, note, blocks)
+            }
+            shareFile(context, file, if (asPdf) "application/pdf" else "text/markdown")
+        }
+    }
+
+    private fun shareFile(context: Context, file: File, mimeType: String) {
+        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "مشاركة الملف").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // Global Search
+    fun search(query: String) {
+        viewModelScope.launch {
+            _searchResults.value = repository.searchGlobal(query)
+        }
+    }
+
+    // Pomodoro + Offline Ambient Audio
+    fun togglePomodoro() {
+        val current = _pomodoro.value
+        if (current.isRunning) {
+            pomodoroJob?.cancel()
+            _pomodoro.value = current.copy(isRunning = false)
+            ambientAudioPlayer.stop()
+        } else {
+            _pomodoro.value = current.copy(isRunning = true)
+            if (current.ambientTrack != AmbientTrack.NONE) {
+                ambientAudioPlayer.play(current.ambientTrack)
+            }
+            pomodoroJob?.cancel()
+            pomodoroJob = viewModelScope.launch {
+                while (_pomodoro.value.remainingSeconds > 0 && _pomodoro.value.isRunning) {
+                    delay(1000)
+                    _pomodoro.value = _pomodoro.value.copy(remainingSeconds = _pomodoro.value.remainingSeconds - 1)
+                }
+                if (_pomodoro.value.remainingSeconds == 0) {
+                    _pomodoro.value = _pomodoro.value.copy(isRunning = false)
+                    ambientAudioPlayer.stop()
+                    ambientAudioPlayer.playCompletionChime()
+                    repository.recordPomodoro(
+                        PomodoroSessionEntity(
+                            taskId = _pomodoro.value.linkedTaskId,
+                            taskTitle = _pomodoro.value.linkedTaskTitle,
+                            durationSeconds = _pomodoro.value.totalSeconds,
+                            ambientTrack = _pomodoro.value.ambientTrack.name
+                        )
+                    )
+                    if (featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
+                        preferencesRepository.addXp(30)
+                    }
+                    notify("انتهت جلسة التركيز! عاش يا بطل")
+                }
+            }
+        }
+    }
+
+    fun resetPomodoro(minutes: Int = prefs.value.pomodoroWorkMinutes, isBreak: Boolean = false) {
+        pomodoroJob?.cancel()
+        ambientAudioPlayer.stop()
+        val secs = minutes * 60
+        _pomodoro.value = _pomodoro.value.copy(
+            totalSeconds = secs,
+            remainingSeconds = secs,
+            isRunning = false,
+            isBreak = isBreak
+        )
+    }
+
+    fun addFiveMinutesPomodoro() {
+        _pomodoro.value = _pomodoro.value.copy(
+            totalSeconds = _pomodoro.value.totalSeconds + 300,
+            remainingSeconds = _pomodoro.value.remainingSeconds + 300
+        )
+    }
+
+    fun setAmbientTrack(track: AmbientTrack) {
+        _pomodoro.value = _pomodoro.value.copy(ambientTrack = track)
+        if (_pomodoro.value.isRunning) {
+            ambientAudioPlayer.play(track)
+        }
+    }
+
+    fun setAmbientVolume(volume: Float) {
+        _pomodoro.value = _pomodoro.value.copy(ambientVolume = volume)
+        ambientAudioPlayer.setVolume(volume)
+    }
+
+    // Encrypted Local Backup (.wateera via Google Tink AES-256-GCM)
+    fun exportEncryptedBackup(context: Context, passphrase: String) {
+        viewModelScope.launch {
+            runCatching {
+                val payload = repository.buildBackupPayload()
+                withContext(Dispatchers.IO) {
+                    cryptoBackupManager.exportEncryptedBackup(payload, passphrase)
+                }
+            }.onSuccess { file ->
+                notify("تم إنشاء نسخة مشفرة: ${file.name}")
+                shareFile(context, file, "application/octet-stream")
+            }.onFailure { err ->
+                notify("فشل التصدير: ${err.message}")
+            }
+        }
+    }
+
+    fun importEncryptedBackup(bytes: ByteArray, passphrase: String) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                cryptoBackupManager.importEncryptedBackup(bytes, passphrase)
+            }
+            result.onSuccess { payload ->
+                repository.restoreFromBackupPayload(payload)
+                notify("تم استرجاع بياناتك بنجاح ✓")
+            }.onFailure { err ->
+                notify(err.message ?: "تعذر فك تشفير النسخة الاحتياطية")
+            }
+        }
+    }
+
+    fun getAlarmHealth(): Pair<Boolean, Boolean> =
+        alarmScheduler.canScheduleExactAlarms() to alarmScheduler.isIgnoringBatteryOptimizations()
+
+    override fun onCleared() {
+        super.onCleared()
+        ambientAudioPlayer.stop()
+    }
+}
