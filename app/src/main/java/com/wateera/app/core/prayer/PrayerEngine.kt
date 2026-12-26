@@ -133,8 +133,8 @@ object PrayerEngine {
         val sunriseDelta = sunAngleTime(0.833, latitude, decl)
         val fajrDelta = sunAngleTime(method.fajrAngle, latitude, decl)
         val asrShadowFactor = if (hanafiAsr) 2.0 else 1.0
-        val asrAngle = -darccot(asrShadowFactor + dtan(abs(latitude - decl)))
-        val asrDelta = sunAngleTime(-asrAngle, latitude, decl)
+        val asrAltitude = darccot(asrShadowFactor + dtan(abs(latitude - decl)))
+        val asrDelta = sunAngleTime(-asrAltitude, latitude, decl)
 
         val sunriseHour = dhuhrHour - sunriseDelta
         val maghribHour = dhuhrHour + sunriseDelta
