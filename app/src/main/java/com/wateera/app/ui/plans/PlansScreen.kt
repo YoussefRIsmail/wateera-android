@@ -278,6 +278,8 @@ private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEnti
     val q2 = active.filter { it.priority <= 2 && it !in q1 }
     val q3 = active.filter { it.priority > 2 && (it.deadlineEpochDay != null && it.deadlineEpochDay <= today + 2) }
     val q4 = active.filter { it !in q1 && it !in q2 && it !in q3 }
+    val errorColor = MaterialTheme.colorScheme.error
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
@@ -288,10 +290,10 @@ private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEnti
         }
         items(
             listOf(
-                Triple("مهم وعاجل (اعمله فوراً)", MaterialTheme.colorScheme.error, q1),
+                Triple("مهم وعاجل (اعمله فوراً)", errorColor, q1),
                 Triple("مهم وغير عاجل (خططله)", semantics.info, q2),
                 Triple("عاجل وأقل أهمية (فوّضه)", semantics.warning, q3),
-                Triple("غير مهم وغير عاجل (أجّله)", MaterialTheme.colorScheme.onSurfaceVariant, q4)
+                Triple("غير مهم وغير عاجل (أجّله)", mutedColor, q4)
             )
         ) { (title, color, list) ->
             WateeraCard(
