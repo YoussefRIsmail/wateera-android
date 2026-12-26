@@ -1,0 +1,10 @@
+name = "wateera-push-relay"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "WATEERA_DEVICES"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+DEVELOPER_ADMIN_EMAIL = "yousefzaky25@gmail.com"

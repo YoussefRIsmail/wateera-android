@@ -33,8 +33,12 @@ android {
         val androidClientId = System.getenv("WATEERA_GOOGLE_ANDROID_CLIENT_ID")
             ?: (project.findProperty("WATEERA_GOOGLE_ANDROID_CLIENT_ID") as? String)
             ?: ""
+        val pushRelayUrl = System.getenv("WATEERA_PUSH_RELAY_URL")
+            ?: (project.findProperty("WATEERA_PUSH_RELAY_URL") as? String)
+            ?: ""
         buildConfigField("String", "WATEERA_GOOGLE_WEB_CLIENT_ID", "\"$webClientId\"")
         buildConfigField("String", "WATEERA_GOOGLE_ANDROID_CLIENT_ID", "\"$androidClientId\"")
+        buildConfigField("String", "WATEERA_PUSH_RELAY_URL", "\"$pushRelayUrl\"")
     }
 
     androidResources {

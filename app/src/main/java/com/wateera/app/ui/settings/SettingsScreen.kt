@@ -515,6 +515,23 @@ fun SettingsScreen(
                         }
                     }
 
+                    // Hidden Developer Broadcast Console (EXCLUSIVELY for verified yousefzaky25@gmail.com)
+                    if (com.wateera.app.core.push.DeveloperAuthGuard.isAuthorizedDeveloper(
+                            isSignedIn = signedInAccount != null,
+                            isEmailVerified = !signedInAccount?.email.isNullOrBlank(),
+                            email = signedInAccount?.email
+                        )
+                    ) {
+                        item {
+                            com.wateera.app.ui.admin.DeveloperBroadcastCard(
+                                idTokenProvider = {
+                                    viewModel.authManager.getValidAccessToken(authService).getOrNull()
+                                },
+                                onNotify = { viewModel.notify(it) }
+                            )
+                        }
+                    }
+
                     // Encrypted Local Backup
                     item {
                         WateeraCard {
