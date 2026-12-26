@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.luminance
  * Returns a high-contrast foreground color (WCAG AA+ >= 4.5:1) for any background color.
  */
 fun Color.contrastingOnColor(): Color =
-    if (luminance() > 0.36f) Color(0xFF0E1416) else Color(0xFFF8FAFC)
+    if (luminance() > 0.179f) Color(0xFF0E1416) else Color(0xFFF8FAFC)
 
 /**
  * Computes WCAG 2.1 contrast ratio between two opaque colors (1.0 to 21.0).
@@ -47,11 +47,11 @@ data class WateeraThemePreset(
             primary = darkPrimary,
             onPrimary = darkPrimary.contrastingOnColor(),
             primaryContainer = darkPrimaryContainer,
-            onPrimaryContainer = Color(0xFFF1F5F9),
+            onPrimaryContainer = darkPrimaryContainer.contrastingOnColor(),
             secondary = darkSecondary,
             onSecondary = darkSecondary.contrastingOnColor(),
             secondaryContainer = darkSecondaryContainer,
-            onSecondaryContainer = Color(0xFFF1F5F9),
+            onSecondaryContainer = darkSecondaryContainer.contrastingOnColor(),
             tertiary = tertiary.lighten(0.16f),
             onTertiary = tertiary.lighten(0.16f).contrastingOnColor(),
             background = bg,
@@ -75,11 +75,11 @@ data class WateeraThemePreset(
             primary = primary,
             onPrimary = primary.contrastingOnColor(),
             primaryContainer = lightPrimaryContainer,
-            onPrimaryContainer = Color(0xFF0F172A),
+            onPrimaryContainer = lightPrimaryContainer.contrastingOnColor(),
             secondary = secondary,
             onSecondary = secondary.contrastingOnColor(),
             secondaryContainer = lightSecondaryContainer,
-            onSecondaryContainer = Color(0xFF0F172A),
+            onSecondaryContainer = lightSecondaryContainer.contrastingOnColor(),
             tertiary = tertiary,
             onTertiary = tertiary.contrastingOnColor(),
             background = lightBackground,
