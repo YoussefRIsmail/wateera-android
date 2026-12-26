@@ -30,7 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -92,7 +92,7 @@ fun OnboardingWizard(
             }
         }
         Spacer(Modifier.height(10.dp))
-        LinearWavyProgressIndicator(
+        LinearProgressIndicator(
             progress = { (step + 1) / 4f },
             modifier = Modifier.fillMaxWidth()
         )

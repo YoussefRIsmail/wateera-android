@@ -7,7 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.biometric.compose.rememberAuthenticationLauncher
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,13 +129,6 @@ class MainActivity : AppCompatActivity() {
             WateeraTheme(prefs = prefs, gentleMode = gentleMode) {
                 // Biometric App Lock Gate
                 if (prefs.lockScope == LockScope.ENTIRE_APP && flags.isEnabled(WateeraFeature.BIOMETRIC_LOCK) && !appUnlocked) {
-                    val authLauncher = rememberAuthenticationLauncher(
-                        resultCallback = { result ->
-                            if (result.isSuccess) {
-                                viewModel.setAppUnlocked(true)
-                            }
-                        }
-                    )
                     Column(
                         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
                         verticalArrangement = Arrangement.Center,
@@ -144,7 +139,25 @@ class MainActivity : AppCompatActivity() {
                         Text("وَتيرة مقفول لحماية خصوصيتك", style = MaterialTheme.typography.headlineSmall)
                         Spacer(Modifier.height(18.dp))
                         Button(onClick = {
-                            runCatching { authLauncher.launch("افتح وتيرة", "استخدم البصمة أو قفل الشاشة") }
+                            val executor = ContextCompat.getMainExecutor(this@MainActivity)
+                            val prompt = BiometricPrompt(
+                                this@MainActivity,
+                                executor,
+                                object : BiometricPrompt.AuthenticationCallback() {
+                                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                        viewModel.setAppUnlocked(true)
+                                    }
+                                }
+                            )
+                            val info = BiometricPrompt.PromptInfo.Builder()
+                                .setTitle("افتح وتيرة")
+                                .setSubtitle("استخدم البصمة أو قفل الشاشة")
+                                .setAllowedAuthenticators(
+                                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                )
+                                .build()
+                            runCatching { prompt.authenticate(info) }
                         }) {
                             Text("فتح بالبصمة")
                         }

@@ -2,8 +2,7 @@ package com.wateera.app.core.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import com.wateera.app.core.preferences.UserPreferences
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalIsGlassTheme = staticCompositionLocalOf { false }
 val LocalGentleMode = staticCompositionLocalOf { false }
+val LocalExpressiveMotion = staticCompositionLocalOf { true }
 
 @Composable
 fun WateeraTheme(
@@ -43,21 +43,15 @@ fun WateeraTheme(
         else -> preset.toColorScheme(dark = useDark, amoled = useAmoled)
     }
 
-    val motionScheme = if (prefs.expressiveMotion) {
-        MotionScheme.expressive()
-    } else {
-        MotionScheme.standard()
-    }
-
     CompositionLocalProvider(
         LocalIsDarkTheme provides useDark,
         LocalIsGlassTheme provides preset.isGlassStyle,
-        LocalGentleMode provides gentleMode
+        LocalGentleMode provides gentleMode,
+        LocalExpressiveMotion provides prefs.expressiveMotion
     ) {
-        MaterialExpressiveTheme(
+        MaterialTheme(
             colorScheme = colorScheme,
             typography = wateeraTypography(prefs.fontFamily, prefs.fontScaleMultiplier),
-            motionScheme = motionScheme,
             content = content
         )
     }
