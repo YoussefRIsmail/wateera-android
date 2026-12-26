@@ -1,13 +1,18 @@
 # Keep Kotlinx Serialization classes
--keepattributes *Annotation*, InnerClasses
+-keepattributes *Annotation*, InnerClasses, Signature
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
 -keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
 -keep,includedescriptorclasses class com.wateera.app.**$$serializer { *; }
 -keepclassmembers class com.wateera.app.** { *** Companion; }
 
-# Room entities
+# Room entities & DAOs
 -keep class com.wateera.app.core.database.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+
+# Hilt / Dagger
+-keep class dagger.hilt.** { *; }
+-keep class com.wateera.app.di.** { *; }
 
 # Tink
 -dontwarn com.google.errorprone.annotations.**
@@ -18,3 +23,12 @@
 
 # Glance
 -keep class com.wateera.app.widgets.** { *; }
+
+# Credential Manager & Google Identity
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
+
+# AppAuth
+-keep class net.openid.appauth.** { *; }
+-dontwarn net.openid.appauth.**

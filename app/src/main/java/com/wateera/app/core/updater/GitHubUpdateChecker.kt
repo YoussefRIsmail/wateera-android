@@ -1,17 +1,22 @@
 package com.wateera.app.core.updater
 
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 sealed class UpdateCheckResult {
     data object Idle : UpdateCheckResult()
     data object Checking : UpdateCheckResult()
+    data object NoReleasesPublished : UpdateCheckResult()
     data class UpToDate(val currentVersion: String) : UpdateCheckResult()
     data class UpdateAvailable(
         val currentVersion: String,
@@ -43,7 +48,7 @@ object GitHubUpdateChecker {
             val code = conn.responseCode
             if (code == 404) {
                 conn.disconnect()
-                return@withContext UpdateCheckResult.UpToDate(currentVersion)
+                return@withContext UpdateCheckResult.NoReleasesPublished
             }
             if (code !in 200..299) {
                 conn.disconnect()
@@ -73,20 +78,79 @@ object GitHubUpdateChecker {
             } else {
                 UpdateCheckResult.UpToDate(currentVersion)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             UpdateCheckResult.Error("تحقق من الاتصال بالإنترنت وحاول تاني")
         }
     }
 
+    /**
+     * Downloads APK directly into cacheDir/updates/wateera-update.apk with live progress (0f..1f).
+     */
+    suspend fun downloadApk(
+        context: Context,
+        downloadUrl: String,
+        onProgress: (Float) -> Unit
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val outFile = File(dir, "wateera-update.apk")
+            val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 15_000
+                readTimeout = 30_000
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                conn.disconnect()
+                error("فشل تحميل التحديث (HTTP $code)")
+            }
+            val total = conn.contentLengthLong.coerceAtLeast(1L)
+            var downloaded = 0L
+            conn.inputStream.use { input ->
+                outFile.outputStream().use { output ->
+                    val buf = ByteArray(8192)
+                    var read: Int
+                    while (input.read(buf).also { read = it } != -1) {
+                        output.write(buf, 0, read)
+                        downloaded += read
+                        onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                    }
+                }
+            }
+            conn.disconnect()
+            outFile
+        }
+    }
+
+    fun installApkIntent(context: Context, apkFile: File): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    /**
+     * Full SemVer comparison supporting pre-release tags (e.g. 2.2.0-beta.1 < 2.2.0).
+     */
     fun isNewerVersion(latest: String, current: String): Boolean {
-        val lParts = latest.removePrefix("v").removePrefix("V").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
-        val cParts = current.removePrefix("v").removePrefix("V").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
-        val maxLen = maxOf(lParts.size, cParts.size)
+        val cleanL = latest.removePrefix("v").removePrefix("V").trim()
+        val cleanC = current.removePrefix("v").removePrefix("V").trim()
+        val lMain = cleanL.substringBefore("-").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+        val cMain = cleanC.substringBefore("-").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(lMain.size, cMain.size)
         for (i in 0 until maxLen) {
-            val l = lParts.getOrElse(i) { 0 }
-            val c = cParts.getOrElse(i) { 0 }
+            val l = lMain.getOrElse(i) { 0 }
+            val c = cMain.getOrElse(i) { 0 }
             if (l != c) return l > c
         }
-        return false
+        val lPre = cleanL.substringAfter("-", "")
+        val cPre = cleanC.substringAfter("-", "")
+        return when {
+            lPre.isEmpty() && cPre.isNotEmpty() -> true // stable > pre-release
+            lPre.isNotEmpty() && cPre.isEmpty() -> false // pre-release < stable
+            lPre.isNotEmpty() && cPre.isNotEmpty() -> lPre > cPre
+            else -> false
+        }
     }
 }

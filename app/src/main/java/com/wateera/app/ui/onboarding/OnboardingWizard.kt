@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -20,8 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
@@ -35,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,90 +73,96 @@ fun OnboardingWizard(
     var selectedPreset by remember { mutableStateOf(FeaturePreset.FULL_POWER) }
     val haptic = LocalHapticFeedback.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .padding(20.dp)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .imePadding()
+                .padding(20.dp)
         ) {
-            Text(
-                "وَتيرة",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            TextButton(onClick = { viewModel.completeOnboarding(nickname, selectedLocale) }) {
-                Text("تخطّي")
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        LinearProgressIndicator(
-            progress = { (step + 1) / 4f },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(20.dp))
-
-        Box(modifier = Modifier.weight(1f)) {
-            AnimatedContent(targetState = step, label = "onboarding_step") { currentStep ->
-                when (currentStep) {
-                    0 -> StepLanguageAndName(
-                        selectedLocale = selectedLocale,
-                        nickname = nickname,
-                        onLocaleChange = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            selectedLocale = it
-                        },
-                        onNicknameChange = { nickname = it }
-                    )
-                    1 -> StepPresets(
-                        selectedPreset = selectedPreset,
-                        onPresetSelect = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            selectedPreset = it
-                            viewModel.applyPreset(it)
-                        }
-                    )
-                    2 -> StepThemeStudio(
-                        prefs = prefs,
-                        onSelectPreset = { viewModel.setThemePreset(it) },
-                        onSelectMode = { viewModel.setThemeMode(it) },
-                        onFontScale = { viewModel.setFontScaleStep(it) }
-                    )
-                    else -> StepPrayerCity(
-                        selectedCityName = prefs.cityName,
-                        onSelectCity = {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            viewModel.setCity(it)
-                        }
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (step > 0) {
-                OutlinedButton(
-                    onClick = { step-- },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("رجوع")
-                }
-            }
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    if (step < 3) step++ else viewModel.completeOnboarding(nickname, selectedLocale)
-                },
-                modifier = Modifier.weight(if (step > 0) 1.6f else 1f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(if (step < 3) "كمّل" else "يلا نبدأ!")
+                Text(
+                    "وَتيرة",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                TextButton(onClick = { viewModel.completeOnboarding(nickname, selectedLocale) }) {
+                    Text("تخطّي")
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { (step + 1) / 4f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(20.dp))
+
+            Box(modifier = Modifier.weight(1f)) {
+                AnimatedContent(targetState = step, label = "onboarding_step") { currentStep ->
+                    when (currentStep) {
+                        0 -> StepLanguageAndName(
+                            selectedLocale = selectedLocale,
+                            nickname = nickname,
+                            onLocaleChange = {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                selectedLocale = it
+                            },
+                            onNicknameChange = { nickname = it }
+                        )
+                        1 -> StepPresets(
+                            selectedPreset = selectedPreset,
+                            onPresetSelect = {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                selectedPreset = it
+                                viewModel.applyPreset(it)
+                            }
+                        )
+                        2 -> StepThemeStudio(
+                            prefs = prefs,
+                            onSelectPreset = { viewModel.setThemePreset(it) },
+                            onSelectMode = { viewModel.setThemeMode(it) },
+                            onFontScale = { viewModel.setFontScaleStep(it) }
+                        )
+                        else -> StepPrayerCity(
+                            selectedCityName = prefs.cityName,
+                            onSelectCity = {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                viewModel.setCity(it)
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (step > 0) {
+                    OutlinedButton(
+                        onClick = { step-- },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("رجوع")
+                    }
+                }
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        if (step < 3) step++ else viewModel.completeOnboarding(nickname, selectedLocale)
+                    },
+                    modifier = Modifier.weight(if (step > 0) 1.6f else 1f)
+                ) {
+                    Text(if (step < 3) "كمّل" else "يلا نبدأ!")
+                }
             }
         }
     }
@@ -165,9 +175,23 @@ private fun StepLanguageAndName(
     onLocaleChange: (AppLocaleMode) -> Unit,
     onNicknameChange: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("أهلاً بيك في وتيرة 👋", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("تطبيقك اليومي الأوفلاين للمهام، العادات، العبادة، والدفتر.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            "أهلاً بيك في وتيرة \uD83D\uDC4B",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            "\u200Fتطبيقك اليومي الأوفلاين للمهام، العادات، العبادة، والدفتر.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(6.dp))
         Text("اختار اللغة واللهجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         AppLocaleMode.entries.forEach { mode ->

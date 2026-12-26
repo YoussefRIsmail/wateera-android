@@ -40,6 +40,9 @@ import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.preferences.WateeraFont
 import com.wateera.app.core.repository.WateeraRepository
+import com.wateera.app.core.auth.NativeAuthStepResult
+import com.wateera.app.core.auth.SignedInAccount
+import com.wateera.app.core.auth.WateeraAuthManager
 import com.wateera.app.core.security.CryptoBackupManager
 import com.wateera.app.core.sync.DeviceRegistryPayload
 import com.wateera.app.core.sync.GoogleDriveSyncManager
@@ -47,6 +50,7 @@ import com.wateera.app.core.sync.RegisteredDevice
 import com.wateera.app.core.sync.WATEERA_MASTER_EMAIL
 import com.wateera.app.core.updater.GitHubUpdateChecker
 import com.wateera.app.core.updater.UpdateCheckResult
+import net.openid.appauth.AuthorizationService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +92,8 @@ class WateeraViewModel @Inject constructor(
     private val alarmScheduler: AlarmScheduler,
     private val ambientAudioPlayer: AmbientAudioPlayer,
     private val cryptoBackupManager: CryptoBackupManager,
-    private val googleDriveSyncManager: GoogleDriveSyncManager
+    private val googleDriveSyncManager: GoogleDriveSyncManager,
+    val authManager: WateeraAuthManager
 ) : ViewModel() {
 
     val todayEpochDay: Long = LocalDate.now().toEpochDay()
@@ -154,15 +159,25 @@ class WateeraViewModel @Inject constructor(
     private val _updateState = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
     val updateState: StateFlow<UpdateCheckResult> = _updateState.asStateFlow()
 
+    private val _updateDownloadProgress = MutableStateFlow<Float?>(null)
+    val updateDownloadProgress: StateFlow<Float?> = _updateDownloadProgress.asStateFlow()
+
     private val _deviceRegistry = MutableStateFlow<DeviceRegistryPayload?>(null)
     val deviceRegistry: StateFlow<DeviceRegistryPayload?> = _deviceRegistry.asStateFlow()
+
+    private val _signedInAccount = MutableStateFlow<SignedInAccount?>(null)
+    val signedInAccount: StateFlow<SignedInAccount?> = _signedInAccount.asStateFlow()
 
     private val _syncBusy = MutableStateFlow(false)
     val syncBusy: StateFlow<Boolean> = _syncBusy.asStateFlow()
 
+    private val _authStatusMessage = MutableStateFlow("")
+    val authStatusMessage: StateFlow<String> = _authStatusMessage.asStateFlow()
+
     init {
         viewModelScope.launch {
             preferencesRepository.ensureDeviceId()
+            _signedInAccount.value = authManager.loadPersistedAccount()
             repository.seedStarterDataIfEmpty()
             val p = preferencesRepository.preferences.first()
             repository.purgeExpiredTrash(p.trashRetentionDays)
@@ -186,6 +201,7 @@ class WateeraViewModel @Inject constructor(
             if (manual) {
                 when (result) {
                     is UpdateCheckResult.UpToDate -> notify("أنت على آخر إصدار (${result.currentVersion}) ✓")
+                    is UpdateCheckResult.NoReleasesPublished -> notify("لسه مفيش إصدار منشور على GitHub Releases")
                     is UpdateCheckResult.UpdateAvailable -> notify("يتوفر تحديث جديد: v${result.latestVersion}!")
                     is UpdateCheckResult.Error -> notify(result.message)
                     else -> Unit
@@ -194,72 +210,122 @@ class WateeraViewModel @Inject constructor(
         }
     }
 
+    fun downloadAndInstallUpdate(context: Context, downloadUrl: String) {
+        viewModelScope.launch {
+            _updateDownloadProgress.value = 0f
+            val res = GitHubUpdateChecker.downloadApk(context, downloadUrl) { p ->
+                _updateDownloadProgress.value = p
+            }
+            _updateDownloadProgress.value = null
+            res.onSuccess { apkFile ->
+                runCatching {
+                    context.startActivity(GitHubUpdateChecker.installApkIntent(context, apkFile))
+                }.onFailure {
+                    notify("تعذر فتح المثبّت — جرّب التحميل من المتصفح")
+                }
+            }.onFailure { err ->
+                notify(err.message ?: "فشل تحميل التحديث")
+            }
+        }
+    }
+
     fun dismissUpdateDialog() {
         _updateState.value = UpdateCheckResult.Idle
+        _updateDownloadProgress.value = null
     }
 
     fun setAutoCheckUpdates(enabled: Boolean) = viewModelScope.launch {
         preferencesRepository.setAutoCheckUpdates(enabled)
     }
 
-    fun saveGoogleDriveAccount(email: String, token: String) = viewModelScope.launch {
-        preferencesRepository.setGoogleDriveAccount(email, token)
-        notify(
-            if (email.trim().equals(WATEERA_MASTER_EMAIL, ignoreCase = true)) {
-                "تم تسجيل الدخول بحساب الماستر ($WATEERA_MASTER_EMAIL) ✓"
-            } else {
-                "تم حفظ حساب Google Drive بنجاح ✓"
+    fun onNativeSignInReady(account: SignedInAccount, accessToken: String) {
+        viewModelScope.launch {
+            _signedInAccount.value = account
+            authManager.saveAccount(account)
+            preferencesRepository.setGoogleDriveAccount(account.email, "")
+            _authStatusMessage.value = "متصل بحساب ${account.email}"
+            notify("تم تسجيل الدخول بنجاح: ${account.displayName} ✓")
+            performDriveUploadWithToken(accessToken, account.email, "")
+        }
+    }
+
+    fun handleBrowserAuthResult(intent: Intent, authService: AuthorizationService) {
+        viewModelScope.launch {
+            _syncBusy.value = true
+            val res = authManager.handleBrowserAuthResult(intent, authService)
+            _syncBusy.value = false
+            res.onSuccess { account ->
+                _signedInAccount.value = account
+                preferencesRepository.setGoogleDriveAccount(account.email, "")
+                _authStatusMessage.value = "متصل عبر المتصفح (${account.email})"
+                notify("تم تسجيل الدخول بنجاح ✓")
+            }.onFailure { err ->
+                _authStatusMessage.value = err.message ?: "فشل تسجيل الدخول"
+                notify(_authStatusMessage.value)
             }
-        )
+        }
     }
 
     fun signOutGoogleDrive() = viewModelScope.launch {
+        authManager.clearSession()
         preferencesRepository.clearGoogleDriveAccount()
+        _signedInAccount.value = null
         _deviceRegistry.value = null
+        _authStatusMessage.value = ""
         notify("تم تسجيل الخروج من Google Drive")
     }
 
-    fun syncWithGoogleDrive(passphrase: String = "") {
-        val p = prefs.value
-        if (p.googleDriveToken.isBlank()) {
-            notify("أدخل رمز الوصول (OAuth Token) الخاص بـ Google Drive الأول")
-            return
-        }
+    fun syncWithGoogleDrive(authService: AuthorizationService, passphrase: String = "") {
         viewModelScope.launch {
             _syncBusy.value = true
             try {
-                val payload = repository.buildBackupPayload()
-                val file = withContext(Dispatchers.IO) {
-                    cryptoBackupManager.exportEncryptedBackup(payload, passphrase)
+                val tokenRes = authManager.getValidAccessToken(authService)
+                val token = tokenRes.getOrElse { err ->
+                    notify(err.message ?: "سجّل دخول بحساب Google الأول")
+                    return@launch
                 }
-                val uploadResult = googleDriveSyncManager.uploadEncryptedBackup(p.googleDriveToken, file.readBytes())
-                uploadResult.onSuccess { msg ->
-                    val deviceId = preferencesRepository.ensureDeviceId()
-                    val regResult = googleDriveSyncManager.syncDeviceRegistry(
-                        accessToken = p.googleDriveToken,
-                        currentDevice = RegisteredDevice(deviceId = deviceId, email = p.googleAccountEmail)
-                    )
-                    regResult.onSuccess { _deviceRegistry.value = it }
-                    notify(msg)
-                }.onFailure { err ->
-                    notify(err.message ?: "فشلت المزامنة مع Google Drive")
-                }
+                val email = _signedInAccount.value?.email.orEmpty()
+                performDriveUploadWithToken(token, email, passphrase)
             } finally {
                 _syncBusy.value = false
             }
         }
     }
 
-    fun restoreFromGoogleDrive(passphrase: String = "") {
-        val p = prefs.value
-        if (p.googleDriveToken.isBlank()) {
-            notify("أدخل رمز الوصول (OAuth Token) الخاص بـ Google Drive الأول")
-            return
+    private suspend fun performDriveUploadWithToken(token: String, email: String, passphrase: String) {
+        val payload = repository.buildBackupPayload()
+        val file = withContext(Dispatchers.IO) {
+            cryptoBackupManager.exportEncryptedBackup(payload, passphrase)
         }
+        val uploadResult = googleDriveSyncManager.uploadEncryptedBackup(token, file.readBytes())
+        uploadResult.onSuccess { msg ->
+            val deviceId = preferencesRepository.ensureDeviceId()
+            val regResult = googleDriveSyncManager.syncDeviceRegistry(
+                accessToken = token,
+                currentDevice = RegisteredDevice(deviceId = deviceId, email = email)
+            )
+            regResult.onSuccess { _deviceRegistry.value = it }
+            _signedInAccount.value?.let { acc ->
+                val updated = acc.copy(lastSyncMillis = System.currentTimeMillis())
+                _signedInAccount.value = updated
+                authManager.saveAccount(updated)
+            }
+            notify(msg)
+        }.onFailure { err ->
+            notify(err.message ?: "فشلت المزامنة مع Google Drive")
+        }
+    }
+
+    fun restoreFromGoogleDrive(authService: AuthorizationService, passphrase: String = "") {
         viewModelScope.launch {
             _syncBusy.value = true
             try {
-                val dlResult = googleDriveSyncManager.downloadEncryptedBackup(p.googleDriveToken)
+                val tokenRes = authManager.getValidAccessToken(authService)
+                val token = tokenRes.getOrElse { err ->
+                    notify(err.message ?: "سجّل دخول بحساب Google الأول")
+                    return@launch
+                }
+                val dlResult = googleDriveSyncManager.downloadEncryptedBackup(token)
                 dlResult.onSuccess { bytes ->
                     importEncryptedBackup(bytes, passphrase)
                 }.onFailure { err ->

@@ -23,6 +23,9 @@
     <!-- Optional network solely for user-initiated Google Drive sync / Community -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- In-app GitHub Release APK updater -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <uses-feature
         android:name="android.hardware.sensor.compass"
         android:required="false" />
@@ -72,6 +75,21 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Wateera.Translucent"
             android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <!-- AppAuth OAuth 2.0 PKCE Browser Callback Receiver (com.wateera.app:/oauth2redirect) -->
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:exported="true"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.wateera.app"
+                    android:path="/oauth2redirect" />
+            </intent-filter>
+        </activity>
 
         <!-- Quick Settings Tile (Group G4) -->
         <service

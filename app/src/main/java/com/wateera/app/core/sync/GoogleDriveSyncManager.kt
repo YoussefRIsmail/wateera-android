@@ -9,7 +9,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,8 +40,24 @@ data class DeviceRegistryPayload(
 )
 
 /**
+ * Pure helper mapping non-2xx HTTP status codes to clear Egyptian Arabic error messages.
+ * Unit-tested in GoogleDriveSyncErrorTest.
+ */
+object DriveHttpErrors {
+    fun messageForStatus(code: Int, errorBody: String = ""): String = when (code) {
+        400 -> "طلب غير صالح إلى Google Drive (400)"
+        401 -> "انتهت صلاحية الجلسة — سجّل دخول بحساب Google تاني (401)"
+        403 -> "مفيش صلاحية كافية على Google Drive (403)"
+        404 -> "الملف مش موجود على Google Drive (404)"
+        429 -> "طلبات كتير في وقت قصير — استنى شوية وحاول تاني (429)"
+        in 500..599 -> "خادم Google Drive مشغول مؤقتاً ($code)"
+        else -> "حدث خطأ أثناء الاتصال بـ Google Drive (HTTP $code)"
+    }
+}
+
+/**
  * 100% free, zero-server Google Drive REST API v3 sync manager (drive.file scope)
- * + Master Device Registry stored inside the user's own free "Wateera Backups" folder.
+ * with safe non-2xx errorStream handling and Master device registry.
  */
 @Singleton
 class GoogleDriveSyncManager @Inject constructor(
@@ -103,6 +118,18 @@ class GoogleDriveSyncManager @Inject constructor(
         }
     }
 
+    private fun readBodyOrThrow(conn: HttpURLConnection): String {
+        val code = conn.responseCode
+        if (code !in 200..299) {
+            val errBody = runCatching { conn.errorStream?.bufferedReader()?.readText().orEmpty() }.getOrDefault("")
+            conn.disconnect()
+            error(DriveHttpErrors.messageForStatus(code, errBody))
+        }
+        val body = conn.inputStream.bufferedReader().readText()
+        conn.disconnect()
+        return body
+    }
+
     private fun getOrCreateFolder(accessToken: String): String {
         val q = URLEncoder.encode("name='$folderName' and mimeType='application/vnd.google-apps.folder' and trashed=false", "UTF-8")
         val searchConn = (URL("https://www.googleapis.com/drive/v3/files?q=$q&fields=files(id,name)").openConnection() as HttpURLConnection).apply {
@@ -111,17 +138,11 @@ class GoogleDriveSyncManager @Inject constructor(
             connectTimeout = 10_000
             readTimeout = 10_000
         }
-        val code = searchConn.responseCode
-        if (code == 401 || code == 403) {
-            error("توكن Google Drive منتهي أو غير صالح — جدّد تسجيل الدخول")
-        }
-        val body = searchConn.inputStream.bufferedReader().readText()
-        searchConn.disconnect()
+        val body = readBodyOrThrow(searchConn)
         val files = json.parseToJsonElement(body).jsonObject["files"]?.jsonArray
         val foundId = files?.firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content
         if (!foundId.isNullOrBlank()) return foundId
 
-        // Create folder
         val createConn = (URL("https://www.googleapis.com/drive/v3/files").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
@@ -133,8 +154,7 @@ class GoogleDriveSyncManager @Inject constructor(
         OutputStreamWriter(createConn.outputStream, Charsets.UTF_8).use {
             it.write("""{"name":"$folderName","mimeType":"application/vnd.google-apps.folder"}""")
         }
-        val createBody = createConn.inputStream.bufferedReader().readText()
-        createConn.disconnect()
+        val createBody = readBodyOrThrow(createConn)
         return json.parseToJsonElement(createBody).jsonObject["id"]?.jsonPrimitive?.content
             ?: error("تعذر إنشاء مجلد Wateera Backups على Google Drive")
     }
@@ -147,8 +167,7 @@ class GoogleDriveSyncManager @Inject constructor(
             connectTimeout = 10_000
             readTimeout = 10_000
         }
-        val body = conn.inputStream.bufferedReader().readText()
-        conn.disconnect()
+        val body = readBodyOrThrow(conn)
         return json.parseToJsonElement(body).jsonObject["files"]?.jsonArray
             ?.firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content
     }
@@ -186,9 +205,7 @@ class GoogleDriveSyncManager @Inject constructor(
             out.write(bytes)
             out.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
         }
-        val code = conn.responseCode
-        conn.disconnect()
-        if (code !in 200..299) error("فشل الرفع إلى Google Drive (HTTP $code)")
+        readBodyOrThrow(conn)
     }
 
     private fun downloadFileBytes(accessToken: String, fileId: String): ByteArray {
@@ -197,6 +214,12 @@ class GoogleDriveSyncManager @Inject constructor(
             setRequestProperty("Authorization", "Bearer $accessToken")
             connectTimeout = 15_000
             readTimeout = 20_000
+        }
+        val code = conn.responseCode
+        if (code !in 200..299) {
+            val errBody = runCatching { conn.errorStream?.bufferedReader()?.readText().orEmpty() }.getOrDefault("")
+            conn.disconnect()
+            error(DriveHttpErrors.messageForStatus(code, errBody))
         }
         val bytes = conn.inputStream.use { it.readBytes() }
         conn.disconnect()

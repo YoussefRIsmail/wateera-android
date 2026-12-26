@@ -13,9 +13,9 @@ import com.wateera.app.core.preferences.WateeraFont
 
 private val CairoFamily = FontFamily(
     Font(R.font.cairo_regular, FontWeight.Normal),
-    Font(R.font.cairo_regular, FontWeight.Medium),
-    Font(R.font.cairo_regular, FontWeight.SemiBold),
-    Font(R.font.cairo_regular, FontWeight.Bold)
+    Font(R.font.cairo_medium, FontWeight.Medium),
+    Font(R.font.cairo_semibold, FontWeight.SemiBold),
+    Font(R.font.cairo_bold, FontWeight.Bold)
 )
 
 private val TajawalFamily = FontFamily(
@@ -28,7 +28,7 @@ private val TajawalFamily = FontFamily(
 private val IbmPlexFamily = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
     Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold)
 )
 

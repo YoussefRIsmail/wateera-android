@@ -109,17 +109,16 @@ fun WorshipScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(top = 12.dp)
     ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        androidx.compose.material3.PrimaryTabRow(
+            selectedTabIndex = safeTab,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            items(subTabs.indices.toList()) { idx ->
-                FilterChip(
+            subTabs.forEachIndexed { idx, label ->
+                androidx.compose.material3.Tab(
                     selected = safeTab == idx,
                     onClick = { selectedTab = idx },
-                    label = { Text(subTabs[idx]) }
+                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 )
             }
         }

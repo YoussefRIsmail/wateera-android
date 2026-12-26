@@ -1,10 +1,12 @@
 package com.wateera.app.ui.settings
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,26 +36,31 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,9 +68,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.auth.api.identity.Identity
 import com.wateera.app.BuildConfig
 import com.wateera.app.core.alarms.OemBatteryHelper
+import com.wateera.app.core.auth.NativeAuthStepResult
+import com.wateera.app.core.auth.SignedInAccount
 import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.FeatureGroup
 import com.wateera.app.core.feature.FeaturePreset
@@ -80,6 +90,9 @@ import com.wateera.app.core.theme.ThemePresets
 import com.wateera.app.core.updater.GitHubUpdateChecker
 import com.wateera.app.core.updater.UpdateCheckResult
 import com.wateera.app.ui.WateeraViewModel
+import com.wateera.app.ui.components.WateeraCard
+import kotlinx.coroutines.launch
+import net.openid.appauth.AuthorizationService
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,16 +102,53 @@ fun SettingsScreen(
     flags: FeatureFlags
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var section by remember { mutableIntStateOf(0) }
     var passphrase by remember { mutableStateOf("") }
-    var driveEmail by remember(prefs.googleAccountEmail) { mutableStateOf(prefs.googleAccountEmail) }
-    var driveToken by remember(prefs.googleDriveToken) { mutableStateOf(prefs.googleDriveToken) }
+    var pendingNativeAccount by remember { mutableStateOf<SignedInAccount?>(null) }
+
     val updateState by viewModel.updateState.collectAsState()
+    val downloadProgress by viewModel.updateDownloadProgress.collectAsState()
     val deviceRegistry by viewModel.deviceRegistry.collectAsState()
+    val signedInAccount by viewModel.signedInAccount.collectAsState()
     val syncBusy by viewModel.syncBusy.collectAsState()
-    val isMaster = prefs.googleAccountEmail.trim().equals(WATEERA_MASTER_EMAIL, ignoreCase = true)
+    val isMaster = signedInAccount?.email?.trim()?.equals(WATEERA_MASTER_EMAIL, ignoreCase = true) == true
     val (exactOk, batteryOk) = remember { viewModel.getAlarmHealth() }
     val (oemTitle, oemAdvice) = remember { OemBatteryHelper.guidanceForCurrentDevice() }
+
+    val authService = remember(context) { AuthorizationService(context) }
+    DisposableEffect(authService) {
+        onDispose { authService.dispose() }
+    }
+
+    val browserAuthLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            viewModel.handleBrowserAuthResult(data, authService)
+        } else {
+            viewModel.notify("تم إلغاء تسجيل الدخول من المتصفح")
+        }
+    }
+
+    val driveResolutionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val data = result.data ?: return@rememberLauncherForActivityResult
+        runCatching {
+            val authResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
+            val token = authResult.accessToken.orEmpty()
+            val acc = pendingNativeAccount ?: SignedInAccount(authMethod = "NATIVE")
+            if (token.isNotBlank()) {
+                viewModel.onNativeSignInReady(acc, token)
+            } else {
+                viewModel.notify("لم يتم منح صلاحية Google Drive")
+            }
+        }.onFailure {
+            viewModel.notify(it.localizedMessage ?: "تعذر استكمال صلاحية Google Drive")
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -110,19 +160,33 @@ fun SettingsScreen(
         }
     }
 
+    fun launchBrowserOAuth() {
+        val intent = viewModel.authManager.createBrowserAuthIntent(authService)
+        if (intent == null) {
+            viewModel.notify("أضف WATEERA_GOOGLE_WEB_CLIENT_ID في GitHub Secrets لتفعيل Google OAuth.")
+        } else {
+            runCatching { browserAuthLauncher.launch(intent) }
+                .onFailure { viewModel.notify("تعذر فتح المتصفح لتسجيل الدخول") }
+        }
+    }
+
+    val tabLabels = listOf("الميزات", "المظهر", "الصلاة", "الأمان")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(top = 12.dp)
     ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        PrimaryTabRow(
+            selectedTabIndex = section,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            items(listOf("مركز الميزات", "المظهر", "اللغة والصلاة", "الأمان والنسخ").indices.toList()) { idx ->
-                val labels = listOf("مركز الميزات", "المظهر", "اللغة والصلاة", "الأمان والنسخ")
-                FilterChip(selected = section == idx, onClick = { section = idx }, label = { Text(labels[idx]) })
+            tabLabels.forEachIndexed { idx, label ->
+                Tab(
+                    selected = section == idx,
+                    onClick = { section = idx },
+                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                )
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -134,7 +198,7 @@ fun SettingsScreen(
             when (section) {
                 0 -> { // Feature Studio
                     item {
-                        Card(shape = RoundedCornerShape(20.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -157,7 +221,7 @@ fun SettingsScreen(
                     FeatureGroup.entries.forEach { group ->
                         val itemsInGroup = WateeraFeature.entries.filter { it.group == group }
                         item(key = group.name) {
-                            Card(shape = RoundedCornerShape(18.dp)) {
+                            WateeraCard {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(group.titleArEg, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     itemsInGroup.forEach { feature ->
@@ -182,16 +246,19 @@ fun SettingsScreen(
                     }
                 }
 
-                1 -> { // Theme Studio
+                1 -> { // Theme Studio (symmetrical 2-column responsive grid)
                     item {
-                        Card(shape = RoundedCornerShape(20.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Text("استوديو المظهر (16 ستايل)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     ThemeMode.entries.forEach { mode ->
                                         FilterChip(selected = prefs.themeMode == mode, onClick = { viewModel.setThemeMode(mode) }, label = { Text(mode.labelAr) })
                                     }
@@ -205,9 +272,17 @@ fun SettingsScreen(
                                     Switch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
                                 }
                                 Text("الخط العربي المدمج", style = MaterialTheme.typography.labelLarge)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     WateeraFont.entries.forEach { f ->
-                                        FilterChip(selected = prefs.fontFamily == f, onClick = { viewModel.setFontFamily(f) }, label = { Text(f.label) })
+                                        FilterChip(
+                                            selected = prefs.fontFamily == f,
+                                            onClick = { viewModel.setFontFamily(f) },
+                                            label = { Text(f.label.substringBefore(" "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            modifier = Modifier.weight(1f)
+                                        )
                                     }
                                 }
                                 Text("حجم الخط: ${listOf("صغير", "عادي", "كبير", "أكبر")[prefs.fontScaleStep.coerceIn(0, 3)]}")
@@ -215,40 +290,57 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ThemePresets.all.forEach { theme ->
+
+                    // Symmetrical 2-column responsive Theme Studio grid
+                    items(ThemePresets.all.chunked(2)) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { theme ->
                                 val selected = theme.id == prefs.themePresetId
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .width(105.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .border(
+                                            if (selected) 2.dp else 1.dp,
+                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                            RoundedCornerShape(18.dp)
+                                        )
                                         .background(MaterialTheme.colorScheme.surface)
                                         .clickable { viewModel.setThemePreset(theme.id) }
-                                        .padding(10.dp)
+                                        .padding(vertical = 14.dp, horizontal = 10.dp)
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Box(Modifier.size(20.dp).clip(CircleShape).background(theme.primary))
-                                        Box(Modifier.size(20.dp).clip(CircleShape).background(theme.secondary))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.primary))
+                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.secondary))
+                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.tertiary))
                                     }
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(theme.nameAr, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(theme.nameAr, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(theme.nameEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                 }
                             }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
 
                 2 -> { // Language, Prayer City & Battery Reliability
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("اللغة واللهجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     AppLocaleMode.entries.forEach { m ->
-                                        FilterChip(selected = prefs.localeMode == m, onClick = { viewModel.setLocale(m) }, label = { Text(m.label) })
+                                        FilterChip(
+                                            selected = prefs.localeMode == m,
+                                            onClick = { viewModel.setLocale(m) },
+                                            label = { Text(m.label, maxLines = 1) },
+                                            modifier = Modifier.weight(1f)
+                                        )
                                     }
                                 }
                                 Text("تعديل التاريخ الهجري: ${prefs.hijriOffsetDays} يوم")
@@ -261,7 +353,7 @@ fun SettingsScreen(
                         }
                     }
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.BatteryAlert, contentDescription = null, tint = Color(0xFFD97706))
@@ -286,11 +378,13 @@ fun SettingsScreen(
                         }
                     }
                     items(CityCatalog.cities.take(10), key = { it.nameEn }) { city ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { viewModel.setCity(city) },
-                            shape = RoundedCornerShape(14.dp)
+                        WateeraCard(
+                            modifier = Modifier.fillMaxWidth().clickable { viewModel.setCity(city) }
                         ) {
-                            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Text(city.nameAr, fontWeight = if (city.nameAr == prefs.cityName) FontWeight.Bold else FontWeight.Normal)
                                 if (city.nameAr == prefs.cityName) Text("✓", color = MaterialTheme.colorScheme.primary)
                             }
@@ -298,9 +392,9 @@ fun SettingsScreen(
                     }
                 }
 
-                else -> { // Security, Biometric Lock & Tink Backup
+                else -> { // Security, Native Google Sign-In, Master Panel, Updater & Ownership
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -308,8 +402,8 @@ fun SettingsScreen(
                                     Text("قفل البصمة والخصوصية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    LockScope.entries.forEach { scope ->
-                                        FilterChip(selected = prefs.lockScope == scope, onClick = { viewModel.setLockScope(scope) }, label = { Text(scope.labelAr) })
+                                    LockScope.entries.forEach { lock ->
+                                        FilterChip(selected = prefs.lockScope == lock, onClick = { viewModel.setLockScope(lock) }, label = { Text(lock.labelAr) })
                                     }
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -319,15 +413,117 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    // Dual-Path Native Google Sign-In + Browser OAuth 2.0 PKCE Card (NO manual token paste!)
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("حساب Google ومزامنة Drive (مجانية 100%)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                val acc = signedInAccount
+                                if (acc == null) {
+                                    Text(
+                                        "سجّل الدخول بضغطة واحدة بحساب Gmail على موبايلك (أو عبر المتصفح تلقائياً لو مفيش حساب). كل النسخ محفوظة مشفّرة داخل مجلد Wateera Backups.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Button(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = {
+                                            scope.launch {
+                                                when (val res = viewModel.authManager.signInNative(context)) {
+                                                    is NativeAuthStepResult.Ready -> viewModel.onNativeSignInReady(res.account, res.accessToken)
+                                                    is NativeAuthStepResult.NeedsResolution -> {
+                                                        pendingNativeAccount = res.account
+                                                        driveResolutionLauncher.launch(IntentSenderRequest.Builder(res.intentSender).build())
+                                                    }
+                                                    is NativeAuthStepResult.FallbackToBrowser -> {
+                                                        viewModel.notify(res.reason)
+                                                        launchBrowserOAuth()
+                                                    }
+                                                    is NativeAuthStepResult.Error -> viewModel.notify(res.message)
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text("تسجيل الدخول بحساب Google")
+                                    }
+                                    OutlinedButton(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = { launchBrowserOAuth() }
+                                    ) {
+                                        Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("تسجيل الدخول عبر المتصفح")
+                                    }
+                                } else {
+                                    Text(acc.displayName.ifBlank { acc.email }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text("${acc.email}  •  ${if (acc.authMethod == "BROWSER_PKCE") "متصفح PKCE" else "حساب الجهاز"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            enabled = !syncBusy,
+                                            onClick = { viewModel.syncWithGoogleDrive(authService, passphrase) },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text(if (syncBusy) "جاري الرفع..." else "مزامنة الآن") }
+                                        OutlinedButton(
+                                            enabled = !syncBusy,
+                                            onClick = { viewModel.restoreFromGoogleDrive(authService, passphrase) },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("استرجاع من Drive") }
+                                    }
+                                    OutlinedButton(
+                                        onClick = { viewModel.signOutGoogleDrive() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text("تسجيل الخروج") }
+                                }
+                            }
+                        }
+                    }
+
+                    // Master Device Registry Panel (verified OAuth session only)
+                    if (isMaster) {
+                        item {
+                            WateeraCard {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("لوحة الماستر — الأجهزة المسجلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text("الحساب الماستر الموثّق: $WATEERA_MASTER_EMAIL", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    val devices = deviceRegistry?.devices.orEmpty()
+                                    val weekAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+                                    val activeCount = devices.count { it.lastSeenMillis >= weekAgo }
+                                    Text(
+                                        if (devices.isEmpty()) "اضغط (مزامنة الآن) لجلب قائمة الأجهزة المتصلة من Drive."
+                                        else "إجمالي الأجهزة المسجلة: ${devices.size}  •  النشطة (آخر 7 أيام): $activeCount",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    devices.take(10).forEach { d ->
+                                        Text(
+                                            "• ${d.model} (${d.androidVersion}) — v${d.appVersion}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Encrypted Local Backup
+                    item {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("نسخ احتياطي مشفّر (AES-256 Tink)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("نسخ احتياطي محلي مشفّر (AES-256 Tink)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
-                                Text("يصدّر كل بياناتك في ملف .wateera مشفّر بالكامل أوفلاين.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 OutlinedTextField(
                                     value = passphrase,
                                     onValueChange = { passphrase = it },
@@ -351,98 +547,15 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    // In-App GitHub Updater Card
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("مزامنة Google Drive (مجانية 100%)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                }
-                                Text(
-                                    "تعمل مباشرةً على حسابك الشخصي في مجلد (Wateera Backups) باستخدام drive.file API بدون أي سيرفر أو تكلفة.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedTextField(
-                                    value = driveEmail,
-                                    onValueChange = { driveEmail = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("بريد حساب Google (أو الماستر)") },
-                                    shape = RoundedCornerShape(12.dp),
-                                    singleLine = true
-                                )
-                                OutlinedTextField(
-                                    value = driveToken,
-                                    onValueChange = { driveToken = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Google Drive OAuth Access Token") },
-                                    shape = RoundedCornerShape(12.dp),
-                                    singleLine = true
-                                )
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
-                                        onClick = { viewModel.saveGoogleDriveAccount(driveEmail, driveToken) },
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("حفظ الربط") }
-                                    if (prefs.googleAccountEmail.isNotBlank()) {
-                                        OutlinedButton(onClick = { viewModel.signOutGoogleDrive() }) {
-                                            Text("خروج")
-                                        }
-                                    }
-                                }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
-                                        enabled = !syncBusy && prefs.googleDriveToken.isNotBlank(),
-                                        onClick = { viewModel.syncWithGoogleDrive(passphrase) },
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text(if (syncBusy) "جاري الرفع..." else "مزامنة الآن") }
-                                    OutlinedButton(
-                                        enabled = !syncBusy && prefs.googleDriveToken.isNotBlank(),
-                                        onClick = { viewModel.restoreFromGoogleDrive(passphrase) },
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("تنزيل النسخة") }
-                                }
-                            }
-                        }
-                    }
-                    if (isMaster) {
-                        item {
-                            Card(shape = RoundedCornerShape(18.dp)) {
-                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("لوحة الماستر — الأجهزة المسجلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("الحساب الماستر: $WATEERA_MASTER_EMAIL", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                    val devices = deviceRegistry?.devices.orEmpty()
-                                    val weekAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
-                                    val activeCount = devices.count { it.lastSeenMillis >= weekAgo }
-                                    Text(
-                                        if (devices.isEmpty()) "اضغط (مزامنة الآن) لجلب قائمة الأجهزة المتصلة من Drive."
-                                        else "إجمالي الأجهزة المسجلة: ${devices.size}  •  النشطة (آخر 7 أيام): $activeCount",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    devices.take(10).forEach { d ->
-                                        Text(
-                                            "• ${d.model} (${d.androidVersion}) — v${d.appVersion} ${if (d.email.isNotBlank()) "[${d.email}]" else ""}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("التحديثات التلقائية (GitHub)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("التحديثات التلقائية (GitHub Releases)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
                                 Text("الإصدار الحالي: v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
                                 Row(
@@ -456,11 +569,16 @@ fun SettingsScreen(
                                 val statusText = when (val s = updateState) {
                                     UpdateCheckResult.Idle -> "جاهز للفحص"
                                     UpdateCheckResult.Checking -> "جاري التحقق من GitHub..."
+                                    UpdateCheckResult.NoReleasesPublished -> "لسه مفيش إصدار منشور على GitHub Releases"
                                     is UpdateCheckResult.UpToDate -> "أنت على آخر إصدار (${s.currentVersion}) ✓"
                                     is UpdateCheckResult.UpdateAvailable -> "تحديث جديد متاح: v${s.latestVersion}"
                                     is UpdateCheckResult.Error -> s.message
                                 }
                                 Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                downloadProgress?.let { p ->
+                                    LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                                    Text("جاري التحميل: ${(p * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                                }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
                                         onClick = { viewModel.checkForUpdates(manual = true) },
@@ -470,13 +588,10 @@ fun SettingsScreen(
                                     val available = updateState as? UpdateCheckResult.UpdateAvailable
                                     if (available != null) {
                                         OutlinedButton(
-                                            onClick = {
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.downloadUrl)))
-                                                }
-                                            },
+                                            onClick = { viewModel.downloadAndInstallUpdate(context, available.downloadUrl) },
+                                            enabled = downloadProgress == null,
                                             modifier = Modifier.weight(1f)
-                                        ) { Text("تحميل v${available.latestVersion}") }
+                                        ) { Text("تحديث v${available.latestVersion}") }
                                     } else {
                                         OutlinedButton(
                                             onClick = {
@@ -485,14 +600,16 @@ fun SettingsScreen(
                                                 }
                                             },
                                             modifier = Modifier.weight(1f)
-                                        ) { Text("صفحة الإصدارات") }
+                                        ) { Text("الإصدارات") }
                                     }
                                 }
                             }
                         }
                     }
+
+                    // Ownership & Developer Info
                     item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
+                        WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("الملكية وحقوق التطوير", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text("Proprietary — All Rights Reserved © 2026 Eng. Youssef Reda.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)

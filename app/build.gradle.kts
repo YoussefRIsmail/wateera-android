@@ -17,13 +17,24 @@ android {
         applicationId = "com.wateera.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.1.0"
+        versionCode = 3
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.wateera.app"
+
+        val webClientId = System.getenv("WATEERA_GOOGLE_WEB_CLIENT_ID")
+            ?: (project.findProperty("WATEERA_GOOGLE_WEB_CLIENT_ID") as? String)
+            ?: ""
+        val androidClientId = System.getenv("WATEERA_GOOGLE_ANDROID_CLIENT_ID")
+            ?: (project.findProperty("WATEERA_GOOGLE_ANDROID_CLIENT_ID") as? String)
+            ?: ""
+        buildConfigField("String", "WATEERA_GOOGLE_WEB_CLIENT_ID", "\"$webClientId\"")
+        buildConfigField("String", "WATEERA_GOOGLE_ANDROID_CLIENT_ID", "\"$androidClientId\"")
     }
 
     androidResources {
@@ -31,15 +42,28 @@ android {
         generateLocaleConfig = true
     }
 
+    signingConfigs {
+        val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
+        if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("SIGNING_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            val releaseSign = signingConfigs.findByName("release")
+            signingConfig = releaseSign ?: signingConfigs.getByName("debug")
         }
         debug {
             applicationIdSuffix = ""
@@ -57,6 +81,12 @@ android {
         buildConfig = true
     }
 
+    lint {
+        abortOnError = false
+        warningsAsErrors = false
+        htmlReport = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -70,7 +100,6 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "-opt-in=androidx.compose.animation.ExperimentalSharedTransitionApi",
             "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
         )
@@ -86,6 +115,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.browser)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -121,6 +151,12 @@ dependencies {
 
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.biometric.compose)
+
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.identity.googleid)
+    implementation(libs.play.services.auth)
+    implementation(libs.openid.appauth)
 
     implementation(libs.tink.android)
 

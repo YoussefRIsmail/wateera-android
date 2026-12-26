@@ -6,12 +6,14 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -74,9 +76,32 @@ import com.wateera.app.core.database.TaskEntity
 import com.wateera.app.core.nlp.ArabicTaskNlpParser
 import com.wateera.app.core.prayer.DailyPrayerTimes
 import com.wateera.app.core.theme.LocalGentleMode
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.wateera.app.core.theme.LocalIsDarkTheme
 import java.time.LocalDate
+
+/**
+ * Standardized elevated card matching Wateera's Light (crisp white) & Dark/AMOLED design system.
+ */
+@Composable
+fun WateeraCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.7f)
+        ),
+        content = content
+    )
+}
 
 @Composable
 fun WateeraTaskCard(
@@ -89,48 +114,37 @@ fun WateeraTaskCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val gentleMode = LocalGentleMode.current
-    val scope = rememberCoroutineScope()
     val dismissState = rememberSwipeToDismissBoxState(
         positionalThreshold = { totalDistance -> totalDistance * 0.35f }
     )
 
-    // Guarantee the card never stays stuck off-screen after list reorder or recomposition
-    LaunchedEffect(task.id, task.isCompleted, task.scheduledEpochDay) {
-        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
-            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+    // Cleanly trigger actions & reset without racing M3's settle animation
+    LaunchedEffect(dismissState.currentValue) {
+        when (dismissState.currentValue) {
+            SwipeToDismissBoxValue.StartToEnd -> {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onToggleComplete()
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.EndToStart -> {
+                haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                onSnooze()
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.Settled -> Unit
         }
     }
 
     SwipeToDismissBox(
         state = dismissState,
         modifier = modifier,
-        onDismiss = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    scope.launch {
-                        dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                        delay(40)
-                        onToggleComplete()
-                    }
-                }
-                SwipeToDismissBoxValue.EndToStart -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    scope.launch {
-                        dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                        delay(40)
-                        onSnooze()
-                    }
-                }
-                SwipeToDismissBoxValue.Settled -> Unit
-            }
-        },
         backgroundContent = {
+            val dir = dismissState.dismissDirection
             val bgColor by animateColorAsState(
-                when (dismissState.targetValue) {
+                when (dir) {
                     SwipeToDismissBoxValue.StartToEnd -> Color(0xFF16A34A)
                     SwipeToDismissBoxValue.EndToStart -> Color(0xFFD97706)
-                    SwipeToDismissBoxValue.Settled -> MaterialTheme.colorScheme.surfaceVariant
+                    SwipeToDismissBoxValue.Settled -> Color.Transparent
                 },
                 label = "swipe_bg"
             )
@@ -140,21 +154,23 @@ fun WateeraTaskCard(
                     .clip(RoundedCornerShape(18.dp))
                     .background(bgColor)
                     .padding(horizontal = 20.dp),
-                contentAlignment = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
+                contentAlignment = if (dir == SwipeToDismissBoxValue.StartToEnd) {
                     Alignment.CenterStart
                 } else {
                     Alignment.CenterEnd
                 }
             ) {
-                Icon(
-                    imageVector = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
-                        Icons.Default.Check
-                    } else {
-                        Icons.Default.Snooze
-                    },
-                    contentDescription = null,
-                    tint = Color.White
-                )
+                if (dir != SwipeToDismissBoxValue.Settled) {
+                    Icon(
+                        imageVector = if (dir == SwipeToDismissBoxValue.StartToEnd) {
+                            Icons.Default.Check
+                        } else {
+                            Icons.Default.Snooze
+                        },
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+                }
             }
         }
     ) {

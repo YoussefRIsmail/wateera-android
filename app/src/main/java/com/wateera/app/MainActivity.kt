@@ -197,7 +197,17 @@ class MainActivity : AppCompatActivity() {
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState) { data ->
+                            androidx.compose.material3.Snackbar(
+                                snackbarData = data,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                actionColor = MaterialTheme.colorScheme.primary,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                            )
+                        }
+                    },
                     floatingActionButton = {
                         if (activeTab in listOf(WateeraTab.TODAY, WateeraTab.PLANS)) {
                             FloatingActionButton(onClick = { showQuickAdd = true }) {
@@ -367,27 +377,39 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val availableUpdate = updateState as? com.wateera.app.core.updater.UpdateCheckResult.UpdateAvailable
+                val downloadProgress by viewModel.updateDownloadProgress.collectAsState()
                 if (availableUpdate != null) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { viewModel.dismissUpdateDialog() },
                         title = { Text("تحديث جديد متاح (v${availableUpdate.latestVersion})") },
                         text = {
-                            Text(
-                                availableUpdate.releaseNotes.ifBlank {
-                                    "يتوفر إصدار أحدث من وتيرة (الحالي: v${availableUpdate.currentVersion}). تحب تحمّله دلوقتي؟"
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    availableUpdate.releaseNotes.ifBlank {
+                                        "يتوفر إصدار أحدث من وتيرة (الحالي: v${availableUpdate.currentVersion}). تحب تحمّله دلوقتي؟"
+                                    }
+                                )
+                                downloadProgress?.let { p ->
+                                    androidx.compose.material3.LinearProgressIndicator(progress = { p })
+                                    Text("جاري التحميل: ${(p * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
                                 }
-                            )
+                            }
                         },
                         confirmButton = {
-                            Button(onClick = {
-                                runCatching {
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(availableUpdate.downloadUrl)))
+                            Button(
+                                enabled = downloadProgress == null,
+                                onClick = {
+                                    viewModel.downloadAndInstallUpdate(this@MainActivity, availableUpdate.downloadUrl)
                                 }
-                                viewModel.dismissUpdateDialog()
-                            }) { Text("تحميل التحديث") }
+                            ) { Text("تحديث مباشر") }
                         },
                         dismissButton = {
-                            TextButton(onClick = { viewModel.dismissUpdateDialog() }) { Text("لاحقاً") }
+                            TextButton(onClick = {
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(availableUpdate.releasePageUrl)))
+                                }
+                                viewModel.dismissUpdateDialog()
+                            }) { Text("تحميل من المتصفح") }
                         }
                     )
                 }

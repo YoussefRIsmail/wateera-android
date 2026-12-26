@@ -17,6 +17,11 @@ work = "2.11.2"
 glance = "1.2.0"
 biometric = "1.4.0"
 tink = "1.20.0"
+credentials = "1.5.0"
+googleId = "1.1.1"
+playServicesAuth = "21.3.0"
+appAuth = "0.11.1"
+browser = "1.8.0"
 serializationJson = "1.9.0"
 coroutines = "1.10.2"
 junit = "4.13.2"
@@ -25,6 +30,7 @@ junit = "4.13.2"
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
@@ -60,6 +66,12 @@ androidx-glance-material3 = { group = "androidx.glance", name = "glance-material
 
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometric" }
+
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
+google-identity-googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
+play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+openid-appauth = { group = "net.openid", name = "appauth", version.ref = "appAuth" }
 
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 

@@ -1,26 +1,57 @@
 # Wateera (وَتيرة) — Native Android
 
-> **100% Native Android • Offline-First • Kotlin + Jetpack Compose + Material 3 Expressive**
+> **100% Native Android • Offline-First • Kotlin + Jetpack Compose + Material 3**
 
 **Wateera (وَتيرة)** (`com.wateera.app`) is a calm, production-grade personal productivity, habit, worship, roadmap, and knowledge companion designed with first-class **Egyptian Arabic (`ar-EG`)**, **Modern Standard Arabic (`ar`)**, and **English (`en`)** support.
 
-## Highlights
+## Overview & Architecture
 
-- **Modular Feature Studio (`مركز الميزات`)**: Every feature group (A–H) toggles ON/OFF at runtime via DataStore without deleting data, with 3 one-tap presets (*الوضع الرايق*, *الوضع المتكامل*, *وضع الطالب والمتعلم*).
-- **4-Step Interactive Onboarding Wizard**: Dialect & nickname, preset picker, 16-theme carousel + font scale, and offline prayer city setup.
-- **Tasks, Visual Timeline & Focus (Group A)**: Smart Today Hub (`LinearWavyProgressIndicator`, Top 3 Focus, Quick Templates), 24h Visual Timeline with free-gap pills + One-Tap Replan (`رتّب اللي فاضل`), Weekly Recurring Grid, Eisenhower Matrix, Egyptian/MSA/English NLP Quick-Add + Voice Ramble, Morning/Evening Rituals, Energy Monitor, and Pomodoro with **100% offline procedural ambient audio**.
-- **Habits & Motivation (Group B)**: Boolean & Quantitative habits, 21-day mini heatmap, Streak Freeze, Gentle/Low-Pressure Mode, optional Light XP & Egyptian ranks, and Event Countdowns.
-- **Worship & Barakah (Group C)**: Pure-Kotlin astronomical Prayer Times & Qibla compass (LTR-wrapped so angles never mirror), Salah tracker + Excused Pause, Qada Fasting tracker, Athkar haptic counter, Khatmah Calculator, and Ramadan Mode.
-- **Goal Roadmaps & Learning Hub (Group D)**: List & Kanban views, milestones progress, Learning Resources Hub, and Android Share Sheet clipper (`ACTION_SEND`).
-- **Rich Block Notebook & Instant Search (Group E)**: Per-block `AUTO / RTL / LTR` direction toggle, Daily Notes, `[[backlinks]]`, Markdown & PDF export, and Room `@Fts4` instant search with soft-delete Trash.
-- **Android Superpowers & Privacy (Groups G & H)**: 16 curated themes + AMOLED Black + Material You + bundled Arabic fonts (`Cairo`, `Tajawal`, `IBM Plex Sans Arabic`), 4 Jetpack Glance widgets, Quick Settings Tile (`مهمة سريعة`), App Shortcuts, Exact Alarms + dynamic `BootReceiver` + OEM battery guidance, Biometric Lock (`biometric-compose`), and hardware-backed **Google Tink AES-256-GCM** encrypted `.wateera` backups.
+- **Feature Studio (`مركز الميزات`)**: Every feature group (A–H) toggles ON/OFF at runtime via DataStore without deleting data, with 3 presets (*الوضع الرايق*, *الوضع المتكامل*, *وضع الطالب والمتعلم*).
+- **16 WCAG-Verified Themes**: Light (crisp elevated white cards), Dark, True AMOLED Black (`#000000`), Material You dynamic color, and bundled static weights for `Cairo`, `Tajawal`, and `IBM Plex Sans Arabic`.
+- **100% Offline-First Core**: Astronomical Prayer Times & Qibla compass (`PrayerEngine`), Hijri date (±2 day offset), Egyptian/MSA/English NLP Quick-Add + Voice Ramble, Room + `@Fts4` instant search, procedural offline ambient audio (`AudioTrack`), and hardware-backed **Google Tink AES-256-GCM** `.wateera` backups.
+- **Dual-Path Google Sign-In & Drive Sync**:
+  - **Primary (Native):** Android Credential Manager + `AuthorizationClient` (device Gmail picker).
+  - **Fallback (Browser PKCE):** AppAuth + Chrome Custom Tabs (`com.wateera.app:/oauth2redirect`) when no Gmail account exists on device or Play Services is unavailable.
+  - **Encrypted `AuthState`:** Persisted via hardware-backed Google Tink AES-256-GCM.
+- **In-App GitHub Auto-Updater**: Checks `releases/latest` automatically on launch and manually in **Settings → الأمان**, downloads the `.apk` with live progress, and launches Android's installer directly via `FileProvider` (with browser fallback).
 
-## Cloud Build (GitHub Actions)
+## Google Sign-In & Drive OAuth Setup
 
-All compilation, testing, and APK packaging run automatically in GitHub Actions via [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml):
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create/select a free project.
+2. Enable the **Google Drive API**.
+3. Configure the **OAuth consent screen** (External → add scope `https://www.googleapis.com/auth/drive.file`).
+4. Create two OAuth 2.0 Client IDs:
+   - **Web Application** client ID → add as GitHub Secret `WATEERA_GOOGLE_WEB_CLIENT_ID`.
+   - **Android** client ID (package `com.wateera.app`, your keystore SHA-1) → add as GitHub Secret `WATEERA_GOOGLE_ANDROID_CLIENT_ID`.
+5. Browser OAuth callback scheme is already registered in `AndroidManifest.xml` as `com.wateera.app:/oauth2redirect`.
 
-- `Wateera-Debug-APK`
-- `Wateera-Release-APK`
+## Release Signing Setup (GitHub Secrets)
+
+To produce properly signed release APKs in CI:
+
+```bash
+base64 -w 0 release.keystore
+```
+
+Add these 4 repository secrets under **Settings → Secrets and variables → Actions**:
+- `SIGNING_KEYSTORE_BASE64`
+- `SIGNING_KEYSTORE_PASSWORD`
+- `SIGNING_KEY_ALIAS`
+- `SIGNING_KEY_PASSWORD`
+
+*(If omitted, CI safely falls back to debug signing so test builds always succeed.)*
+
+## How to Test, Build & Ship a New Update
+
+All builds run exclusively in **GitHub Actions** via [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml):
+
+1. Push to `main` → runs **Android Lint**, **Unit Tests** (`ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GoogleDriveSyncErrorTest`, `WateeraCoreTest`), and builds **Debug & Release APKs**.
+2. Ship a new public update automatically:
+   ```bash
+   git tag v2.2.0
+   git push origin v2.2.0
+   ```
+   GitHub Actions automatically publishes a **GitHub Release** with the APK assets, and existing Wateera installs detect the update on launch.
 
 ## Ownership & License
 
