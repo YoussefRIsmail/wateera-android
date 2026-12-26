@@ -80,4 +80,12 @@ class WateeraCoreTest {
         assertTrue(md.contains("# ملاحظة اختبار"))
         assertTrue(md.contains("- [x] مراجعة الخطة"))
     }
+
+    @Test
+    fun updateChecker_comparesSemverCorrectly() {
+        assertTrue(com.wateera.app.core.updater.GitHubUpdateChecker.isNewerVersion("2.1.0", "2.0.0"))
+        assertTrue(com.wateera.app.core.updater.GitHubUpdateChecker.isNewerVersion("v2.10.0", "2.9.9"))
+        assertTrue(!com.wateera.app.core.updater.GitHubUpdateChecker.isNewerVersion("2.0.0", "2.0.0"))
+        assertTrue(!com.wateera.app.core.updater.GitHubUpdateChecker.isNewerVersion("1.9.9", "2.0.0"))
+    }
 }

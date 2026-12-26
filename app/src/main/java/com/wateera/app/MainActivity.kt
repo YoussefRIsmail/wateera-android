@@ -107,6 +107,7 @@ class MainActivity : AppCompatActivity() {
             val pomodoro by viewModel.pomodoro.collectAsState()
             val searchResults by viewModel.searchResults.collectAsState()
             val appUnlocked by viewModel.appUnlocked.collectAsState()
+            val updateState by viewModel.updateState.collectAsState()
 
             val snackbarHostState = remember { SnackbarHostState() }
 
@@ -362,6 +363,32 @@ class MainActivity : AppCompatActivity() {
                         onRestoreTask = { viewModel.restoreTask(it) },
                         onRestoreNote = { viewModel.restoreNote(it) },
                         onDismiss = { showSearchSheet = false }
+                    )
+                }
+
+                val availableUpdate = updateState as? com.wateera.app.core.updater.UpdateCheckResult.UpdateAvailable
+                if (availableUpdate != null) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { viewModel.dismissUpdateDialog() },
+                        title = { Text("تحديث جديد متاح (v${availableUpdate.latestVersion})") },
+                        text = {
+                            Text(
+                                availableUpdate.releaseNotes.ifBlank {
+                                    "يتوفر إصدار أحدث من وتيرة (الحالي: v${availableUpdate.currentVersion}). تحب تحمّله دلوقتي؟"
+                                }
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = {
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(availableUpdate.downloadUrl)))
+                                }
+                                viewModel.dismissUpdateDialog()
+                            }) { Text("تحميل التحديث") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { viewModel.dismissUpdateDialog() }) { Text("لاحقاً") }
+                        }
                     )
                 }
             }

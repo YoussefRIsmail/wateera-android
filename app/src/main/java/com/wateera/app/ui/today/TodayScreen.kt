@@ -363,7 +363,8 @@ fun TodayScreen(
                     onToggleComplete = { onToggleTask(task) },
                     onSnooze = { onSnoozeTask(task) },
                     onDelete = { onDeleteTask(task.id) },
-                    onClick = { onToggleTask(task) }
+                    onClick = { onToggleTask(task) },
+                    modifier = Modifier.animateItem()
                 )
             }
         }

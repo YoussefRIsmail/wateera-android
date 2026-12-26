@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,7 @@ import com.wateera.app.core.database.TaskEntity
 import com.wateera.app.core.nlp.ArabicTaskNlpParser
 import com.wateera.app.core.prayer.DailyPrayerTimes
 import com.wateera.app.core.theme.LocalGentleMode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -88,7 +90,16 @@ fun WateeraTaskCard(
     val haptic = LocalHapticFeedback.current
     val gentleMode = LocalGentleMode.current
     val scope = rememberCoroutineScope()
-    val dismissState = rememberSwipeToDismissBoxState()
+    val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = { totalDistance -> totalDistance * 0.35f }
+    )
+
+    // Guarantee the card never stays stuck off-screen after list reorder or recomposition
+    LaunchedEffect(task.id, task.isCompleted, task.scheduledEpochDay) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
 
     SwipeToDismissBox(
         state = dismissState,
@@ -97,13 +108,19 @@ fun WateeraTaskCard(
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onToggleComplete()
-                    scope.launch { dismissState.reset() }
+                    scope.launch {
+                        dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                        delay(40)
+                        onToggleComplete()
+                    }
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
                     haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    onSnooze()
-                    scope.launch { dismissState.reset() }
+                    scope.launch {
+                        dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                        delay(40)
+                        onSnooze()
+                    }
                 }
                 SwipeToDismissBoxValue.Settled -> Unit
             }

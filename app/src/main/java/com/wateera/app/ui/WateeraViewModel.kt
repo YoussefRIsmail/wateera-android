@@ -41,6 +41,12 @@ import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.preferences.WateeraFont
 import com.wateera.app.core.repository.WateeraRepository
 import com.wateera.app.core.security.CryptoBackupManager
+import com.wateera.app.core.sync.DeviceRegistryPayload
+import com.wateera.app.core.sync.GoogleDriveSyncManager
+import com.wateera.app.core.sync.RegisteredDevice
+import com.wateera.app.core.sync.WATEERA_MASTER_EMAIL
+import com.wateera.app.core.updater.GitHubUpdateChecker
+import com.wateera.app.core.updater.UpdateCheckResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +87,8 @@ class WateeraViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val alarmScheduler: AlarmScheduler,
     private val ambientAudioPlayer: AmbientAudioPlayer,
-    private val cryptoBackupManager: CryptoBackupManager
+    private val cryptoBackupManager: CryptoBackupManager,
+    private val googleDriveSyncManager: GoogleDriveSyncManager
 ) : ViewModel() {
 
     val todayEpochDay: Long = LocalDate.now().toEpochDay()
@@ -144,8 +151,18 @@ class WateeraViewModel @Inject constructor(
     private val _notebookUnlocked = MutableStateFlow(false)
     val notebookUnlocked: StateFlow<Boolean> = _notebookUnlocked.asStateFlow()
 
+    private val _updateState = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
+    val updateState: StateFlow<UpdateCheckResult> = _updateState.asStateFlow()
+
+    private val _deviceRegistry = MutableStateFlow<DeviceRegistryPayload?>(null)
+    val deviceRegistry: StateFlow<DeviceRegistryPayload?> = _deviceRegistry.asStateFlow()
+
+    private val _syncBusy = MutableStateFlow(false)
+    val syncBusy: StateFlow<Boolean> = _syncBusy.asStateFlow()
+
     init {
         viewModelScope.launch {
+            preferencesRepository.ensureDeviceId()
             repository.seedStarterDataIfEmpty()
             val p = preferencesRepository.preferences.first()
             repository.purgeExpiredTrash(p.trashRetentionDays)
@@ -155,6 +172,102 @@ class WateeraViewModel @Inject constructor(
                 totalSeconds = p.pomodoroWorkMinutes * 60,
                 remainingSeconds = p.pomodoroWorkMinutes * 60
             )
+            if (p.autoCheckUpdates) {
+                checkForUpdates(manual = false)
+            }
+        }
+    }
+
+    fun checkForUpdates(manual: Boolean = true) {
+        viewModelScope.launch {
+            _updateState.value = UpdateCheckResult.Checking
+            val result = GitHubUpdateChecker.checkForUpdate(com.wateera.app.BuildConfig.VERSION_NAME)
+            _updateState.value = result
+            if (manual) {
+                when (result) {
+                    is UpdateCheckResult.UpToDate -> notify("أنت على آخر إصدار (${result.currentVersion}) ✓")
+                    is UpdateCheckResult.UpdateAvailable -> notify("يتوفر تحديث جديد: v${result.latestVersion}!")
+                    is UpdateCheckResult.Error -> notify(result.message)
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _updateState.value = UpdateCheckResult.Idle
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) = viewModelScope.launch {
+        preferencesRepository.setAutoCheckUpdates(enabled)
+    }
+
+    fun saveGoogleDriveAccount(email: String, token: String) = viewModelScope.launch {
+        preferencesRepository.setGoogleDriveAccount(email, token)
+        notify(
+            if (email.trim().equals(WATEERA_MASTER_EMAIL, ignoreCase = true)) {
+                "تم تسجيل الدخول بحساب الماستر ($WATEERA_MASTER_EMAIL) ✓"
+            } else {
+                "تم حفظ حساب Google Drive بنجاح ✓"
+            }
+        )
+    }
+
+    fun signOutGoogleDrive() = viewModelScope.launch {
+        preferencesRepository.clearGoogleDriveAccount()
+        _deviceRegistry.value = null
+        notify("تم تسجيل الخروج من Google Drive")
+    }
+
+    fun syncWithGoogleDrive(passphrase: String = "") {
+        val p = prefs.value
+        if (p.googleDriveToken.isBlank()) {
+            notify("أدخل رمز الوصول (OAuth Token) الخاص بـ Google Drive الأول")
+            return
+        }
+        viewModelScope.launch {
+            _syncBusy.value = true
+            try {
+                val payload = repository.buildBackupPayload()
+                val file = withContext(Dispatchers.IO) {
+                    cryptoBackupManager.exportEncryptedBackup(payload, passphrase)
+                }
+                val uploadResult = googleDriveSyncManager.uploadEncryptedBackup(p.googleDriveToken, file.readBytes())
+                uploadResult.onSuccess { msg ->
+                    val deviceId = preferencesRepository.ensureDeviceId()
+                    val regResult = googleDriveSyncManager.syncDeviceRegistry(
+                        accessToken = p.googleDriveToken,
+                        currentDevice = RegisteredDevice(deviceId = deviceId, email = p.googleAccountEmail)
+                    )
+                    regResult.onSuccess { _deviceRegistry.value = it }
+                    notify(msg)
+                }.onFailure { err ->
+                    notify(err.message ?: "فشلت المزامنة مع Google Drive")
+                }
+            } finally {
+                _syncBusy.value = false
+            }
+        }
+    }
+
+    fun restoreFromGoogleDrive(passphrase: String = "") {
+        val p = prefs.value
+        if (p.googleDriveToken.isBlank()) {
+            notify("أدخل رمز الوصول (OAuth Token) الخاص بـ Google Drive الأول")
+            return
+        }
+        viewModelScope.launch {
+            _syncBusy.value = true
+            try {
+                val dlResult = googleDriveSyncManager.downloadEncryptedBackup(p.googleDriveToken)
+                dlResult.onSuccess { bytes ->
+                    importEncryptedBackup(bytes, passphrase)
+                }.onFailure { err ->
+                    notify(err.message ?: "تعذر تنزيل النسخة من Google Drive")
+                }
+            } finally {
+                _syncBusy.value = false
+            }
         }
     }
 

@@ -77,7 +77,11 @@ data class UserPreferences(
     val pomodoroLongBreakMinutes: Int = 15,
     val khatmahTargetDays: Int = 30,
     val qadaFastingTotal: Int = 0,
-    val excusedPauseActive: Boolean = false
+    val excusedPauseActive: Boolean = false,
+    val deviceId: String = "",
+    val googleAccountEmail: String = "",
+    val googleDriveToken: String = "",
+    val autoCheckUpdates: Boolean = true
 ) {
     val fontScaleMultiplier: Float
         get() = when (fontScaleStep.coerceIn(0, 3)) {
@@ -138,6 +142,10 @@ class PreferencesRepository @Inject constructor(
         val KHATMAH_DAYS = intPreferencesKey("khatmah_target_days")
         val QADA_TOTAL = intPreferencesKey("qada_fasting_total")
         val EXCUSED_PAUSE = booleanPreferencesKey("excused_pause_active")
+        val DEVICE_ID = stringPreferencesKey("device_id")
+        val GOOGLE_EMAIL = stringPreferencesKey("google_account_email")
+        val GOOGLE_TOKEN = stringPreferencesKey("google_drive_token")
+        val AUTO_UPDATE = booleanPreferencesKey("auto_check_updates")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
@@ -172,7 +180,11 @@ class PreferencesRepository @Inject constructor(
             pomodoroLongBreakMinutes = p[Keys.POMO_LONG] ?: 15,
             khatmahTargetDays = p[Keys.KHATMAH_DAYS] ?: 30,
             qadaFastingTotal = p[Keys.QADA_TOTAL] ?: 0,
-            excusedPauseActive = p[Keys.EXCUSED_PAUSE] ?: false
+            excusedPauseActive = p[Keys.EXCUSED_PAUSE] ?: false,
+            deviceId = p[Keys.DEVICE_ID] ?: "",
+            googleAccountEmail = p[Keys.GOOGLE_EMAIL] ?: "",
+            googleDriveToken = p[Keys.GOOGLE_TOKEN] ?: "",
+            autoCheckUpdates = p[Keys.AUTO_UPDATE] ?: true
         )
     }
 
@@ -183,6 +195,32 @@ class PreferencesRepository @Inject constructor(
             it[Keys.LOCALE] = locale.name
         }
     }
+
+    suspend fun ensureDeviceId(): String {
+        var id = ""
+        dataStore.edit {
+            val current = it[Keys.DEVICE_ID]
+            if (current.isNullOrBlank()) {
+                id = java.util.UUID.randomUUID().toString()
+                it[Keys.DEVICE_ID] = id
+            } else {
+                id = current
+            }
+        }
+        return id
+    }
+
+    suspend fun setGoogleDriveAccount(email: String, token: String) = dataStore.edit {
+        it[Keys.GOOGLE_EMAIL] = email.trim()
+        it[Keys.GOOGLE_TOKEN] = token.trim()
+    }
+
+    suspend fun clearGoogleDriveAccount() = dataStore.edit {
+        it[Keys.GOOGLE_EMAIL] = ""
+        it[Keys.GOOGLE_TOKEN] = ""
+    }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) = dataStore.edit { it[Keys.AUTO_UPDATE] = enabled }
 
     suspend fun setNickname(name: String) = dataStore.edit { it[Keys.NICKNAME] = name.trim().ifEmpty { "بطل" } }
     suspend fun setLocale(locale: AppLocaleMode) = dataStore.edit { it[Keys.LOCALE] = locale.name }

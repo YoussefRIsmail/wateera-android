@@ -31,9 +31,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
@@ -47,6 +50,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.wateera.app.BuildConfig
 import com.wateera.app.core.alarms.OemBatteryHelper
 import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.FeatureGroup
@@ -70,7 +75,10 @@ import com.wateera.app.core.preferences.LockScope
 import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.preferences.WateeraFont
+import com.wateera.app.core.sync.WATEERA_MASTER_EMAIL
 import com.wateera.app.core.theme.ThemePresets
+import com.wateera.app.core.updater.GitHubUpdateChecker
+import com.wateera.app.core.updater.UpdateCheckResult
 import com.wateera.app.ui.WateeraViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -83,6 +91,12 @@ fun SettingsScreen(
     val context = LocalContext.current
     var section by remember { mutableIntStateOf(0) }
     var passphrase by remember { mutableStateOf("") }
+    var driveEmail by remember(prefs.googleAccountEmail) { mutableStateOf(prefs.googleAccountEmail) }
+    var driveToken by remember(prefs.googleDriveToken) { mutableStateOf(prefs.googleDriveToken) }
+    val updateState by viewModel.updateState.collectAsState()
+    val deviceRegistry by viewModel.deviceRegistry.collectAsState()
+    val syncBusy by viewModel.syncBusy.collectAsState()
+    val isMaster = prefs.googleAccountEmail.trim().equals(WATEERA_MASTER_EMAIL, ignoreCase = true)
     val (exactOk, batteryOk) = remember { viewModel.getAlarmHealth() }
     val (oemTitle, oemAdvice) = remember { OemBatteryHelper.guidanceForCurrentDevice() }
 
@@ -332,6 +346,146 @@ fun SettingsScreen(
                                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text("استرجاع")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("مزامنة Google Drive (مجانية 100%)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                Text(
+                                    "تعمل مباشرةً على حسابك الشخصي في مجلد (Wateera Backups) باستخدام drive.file API بدون أي سيرفر أو تكلفة.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = driveEmail,
+                                    onValueChange = { driveEmail = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("بريد حساب Google (أو الماستر)") },
+                                    shape = RoundedCornerShape(12.dp),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = driveToken,
+                                    onValueChange = { driveToken = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("Google Drive OAuth Access Token") },
+                                    shape = RoundedCornerShape(12.dp),
+                                    singleLine = true
+                                )
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { viewModel.saveGoogleDriveAccount(driveEmail, driveToken) },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("حفظ الربط") }
+                                    if (prefs.googleAccountEmail.isNotBlank()) {
+                                        OutlinedButton(onClick = { viewModel.signOutGoogleDrive() }) {
+                                            Text("خروج")
+                                        }
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        enabled = !syncBusy && prefs.googleDriveToken.isNotBlank(),
+                                        onClick = { viewModel.syncWithGoogleDrive(passphrase) },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text(if (syncBusy) "جاري الرفع..." else "مزامنة الآن") }
+                                    OutlinedButton(
+                                        enabled = !syncBusy && prefs.googleDriveToken.isNotBlank(),
+                                        onClick = { viewModel.restoreFromGoogleDrive(passphrase) },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("تنزيل النسخة") }
+                                }
+                            }
+                        }
+                    }
+                    if (isMaster) {
+                        item {
+                            Card(shape = RoundedCornerShape(18.dp)) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("لوحة الماستر — الأجهزة المسجلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text("الحساب الماستر: $WATEERA_MASTER_EMAIL", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    val devices = deviceRegistry?.devices.orEmpty()
+                                    val weekAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+                                    val activeCount = devices.count { it.lastSeenMillis >= weekAgo }
+                                    Text(
+                                        if (devices.isEmpty()) "اضغط (مزامنة الآن) لجلب قائمة الأجهزة المتصلة من Drive."
+                                        else "إجمالي الأجهزة المسجلة: ${devices.size}  •  النشطة (آخر 7 أيام): $activeCount",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    devices.take(10).forEach { d ->
+                                        Text(
+                                            "• ${d.model} (${d.androidVersion}) — v${d.appVersion} ${if (d.email.isNotBlank()) "[${d.email}]" else ""}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("التحديثات التلقائية (GitHub)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                Text("الإصدار الحالي: v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("فحص التحديثات تلقائياً عند فتح التطبيق", style = MaterialTheme.typography.bodySmall)
+                                    Switch(checked = prefs.autoCheckUpdates, onCheckedChange = { viewModel.setAutoCheckUpdates(it) })
+                                }
+                                val statusText = when (val s = updateState) {
+                                    UpdateCheckResult.Idle -> "جاهز للفحص"
+                                    UpdateCheckResult.Checking -> "جاري التحقق من GitHub..."
+                                    is UpdateCheckResult.UpToDate -> "أنت على آخر إصدار (${s.currentVersion}) ✓"
+                                    is UpdateCheckResult.UpdateAvailable -> "تحديث جديد متاح: v${s.latestVersion}"
+                                    is UpdateCheckResult.Error -> s.message
+                                }
+                                Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { viewModel.checkForUpdates(manual = true) },
+                                        enabled = updateState !is UpdateCheckResult.Checking,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("تحقق الآن") }
+                                    val available = updateState as? UpdateCheckResult.UpdateAvailable
+                                    if (available != null) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.downloadUrl)))
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("تحميل v${available.latestVersion}") }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GitHubUpdateChecker.REPO_RELEASES_PAGE)))
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("صفحة الإصدارات") }
                                     }
                                 }
                             }
