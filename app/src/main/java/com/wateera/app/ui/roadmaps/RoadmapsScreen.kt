@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +51,8 @@ import com.wateera.app.core.database.MilestoneEntity
 import com.wateera.app.core.database.ResourceType
 import com.wateera.app.core.database.RoadmapEntity
 import com.wateera.app.core.database.RoadmapStatus
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
+import com.wateera.app.ui.components.WateeraCard
 
 @Composable
 fun RoadmapsScreen(
@@ -71,6 +71,7 @@ fun RoadmapsScreen(
     var showAddResource by remember { mutableStateOf(false) }
     var addingMilestoneFor by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val semantics = LocalWateeraSemanticColors.current
 
     Column(
         modifier = Modifier
@@ -91,26 +92,24 @@ fun RoadmapsScreen(
                 FilterChip(selected = kanbanMode, onClick = { kanbanMode = !kanbanMode }, label = { Text(if (kanbanMode) "كانبان" else "قائمة") })
             }
         }
-        Spacer(Modifier.height(10.dp))
 
         if (selectedTab == 0) {
             if (kanbanMode) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(RoadmapStatus.entries) { status ->
                         val itemsInCol = roadmaps.filter { it.status == status.name }
-                        Card(
+                        WateeraCard(
                             modifier = Modifier.width(260.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                            shape = RoundedCornerShape(18.dp)
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("${status.labelArEg} (${itemsInCol.size})", fontWeight = FontWeight.Bold)
                                 itemsInCol.forEach { rm ->
-                                    Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Text(rm.title, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                                    WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                                        Text(rm.title, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
                             }
@@ -119,7 +118,7 @@ fun RoadmapsScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
@@ -133,7 +132,7 @@ fun RoadmapsScreen(
                         val ms = milestones.filter { it.roadmapId == rm.id }
                         val done = ms.count { it.isCompleted }
                         val pct = if (ms.isEmpty()) 0f else done.toFloat() / ms.size.toFloat()
-                        Card(shape = RoundedCornerShape(20.dp)) {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -159,7 +158,7 @@ fun RoadmapsScreen(
                                         Icon(
                                             if (m.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
                                             contentDescription = null,
-                                            tint = if (m.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                            tint = if (m.isCompleted) semantics.success else MaterialTheme.colorScheme.outline,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -174,7 +173,7 @@ fun RoadmapsScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
@@ -186,8 +185,8 @@ fun RoadmapsScreen(
                 }
                 items(resources, key = { it.id }) { res ->
                     val pct = if (res.progressTotal <= 0) 0f else (res.progressCurrent.toFloat() / res.progressTotal).coerceIn(0f, 1f)
-                    Card(shape = RoundedCornerShape(18.dp)) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(res.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

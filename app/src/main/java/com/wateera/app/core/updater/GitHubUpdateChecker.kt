@@ -13,6 +13,11 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class ReleaseNoteSection(
+    val heading: String,
+    val items: List<String>
+)
+
 sealed class UpdateCheckResult {
     data object Idle : UpdateCheckResult()
     data object Checking : UpdateCheckResult()
@@ -22,6 +27,7 @@ sealed class UpdateCheckResult {
         val currentVersion: String,
         val latestVersion: String,
         val releaseNotes: String,
+        val sections: List<ReleaseNoteSection>,
         val downloadUrl: String,
         val releasePageUrl: String
     ) : UpdateCheckResult()
@@ -72,6 +78,7 @@ object GitHubUpdateChecker {
                     currentVersion = currentVersion,
                     latestVersion = cleanLatest,
                     releaseNotes = releaseNotes,
+                    sections = parseReleaseNotesSections(releaseNotes),
                     downloadUrl = apkUrl,
                     releasePageUrl = htmlUrl
                 )
@@ -81,6 +88,67 @@ object GitHubUpdateChecker {
         } catch (_: Exception) {
             UpdateCheckResult.Error("تحقق من الاتصال بالإنترنت وحاول تاني")
         }
+    }
+
+    /**
+     * Parses CHANGELOG_AR.md / GitHub Release Markdown body into structured user-friendly Arabic sections
+     * (e.g. ✨ الجديد في التحديث, 🎨 تحسينات الشكل والسلاسة, 🛠️ إصلاحات مهمة).
+     */
+    fun parseReleaseNotesSections(rawBody: String): List<ReleaseNoteSection> {
+        val trimmed = rawBody.trim()
+        if (trimmed.isBlank()) {
+            return listOf(
+                ReleaseNoteSection(
+                    heading = "✨ الجديد في التحديث",
+                    items = listOf("تحديث جديد لتحسين الأداء والاستقرار وتجربة الاستخدام في وتيرة.")
+                )
+            )
+        }
+
+        val sections = mutableListOf<Pair<String, MutableList<String>>>()
+        var currentHeading = "✨ الجديد في التحديث"
+        var currentItems = mutableListOf<String>()
+
+        trimmed.lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            when {
+                line.isBlank() -> Unit
+                line.startsWith("# ") || line.startsWith("## ") -> {
+                    // Top title or "## v2.2.1" version header — skip so UI renders clean badge instead
+                }
+                line.startsWith("### ") -> {
+                    if (currentItems.isNotEmpty()) {
+                        sections.add(currentHeading to currentItems)
+                    }
+                    currentHeading = line.removePrefix("### ").trim()
+                    currentItems = mutableListOf()
+                }
+                else -> {
+                    val cleanedItem = line
+                        .removePrefix("- ")
+                        .removePrefix("* ")
+                        .removePrefix("• ")
+                        .replace("`", "")
+                        .trim()
+                    if (cleanedItem.isNotBlank()) {
+                        currentItems.add(cleanedItem)
+                    }
+                }
+            }
+        }
+        if (currentItems.isNotEmpty()) {
+            sections.add(currentHeading to currentItems)
+        }
+
+        if (sections.isEmpty()) {
+            return listOf(
+                ReleaseNoteSection(
+                    heading = "✨ الجديد في التحديث",
+                    items = listOf("تحديث جديد لتحسين الأداء والاستقرار وتجربة الاستخدام في وتيرة.")
+                )
+            )
+        }
+        return sections.map { (h, list) -> ReleaseNoteSection(heading = h, items = list) }
     }
 
     /**

@@ -35,14 +35,18 @@ data class WateeraThemePreset(
     val isGlassStyle: Boolean = false
 ) {
     fun toColorScheme(dark: Boolean, amoled: Boolean): ColorScheme = if (dark || amoled) {
-        val bg = if (amoled) Color(0xFF000000) else darkBackground
-        val surf = if (amoled) Color(0xFF0D1014) else darkSurface
-        val surfContainer = if (amoled) Color(0xFF14181F) else surf.lighten(0.06f)
-        val surfHigh = if (amoled) Color(0xFF1A1F28) else surf.lighten(0.10f)
+        val bg = if (amoled) Color.Black else darkBackground
+        val surf = if (amoled) Color.Black else darkSurface
+        val surfLow = if (amoled) Color(0xFF0A0A0A) else darkSurface
+        val surfContainer = if (amoled) Color(0xFF101010) else darkSurface.lighten(0.06f)
+        val surfHigh = if (amoled) Color(0xFF161616) else darkSurface.lighten(0.10f)
+        val surfHighest = if (amoled) Color(0xFF1E1E1E) else surfHigh.lighten(0.04f)
         val darkPrimary = primary.lighten(0.28f)
         val darkSecondary = secondary.lighten(0.24f)
         val darkPrimaryContainer = primary.darken(0.30f)
         val darkSecondaryContainer = secondary.darken(0.30f)
+        val darkError = Color(0xFFF87171)
+        val darkErrorContainer = Color(0xFF7F1D1D)
         darkColorScheme(
             primary = darkPrimary,
             onPrimary = darkPrimary.contrastingOnColor(),
@@ -54,6 +58,10 @@ data class WateeraThemePreset(
             onSecondaryContainer = darkSecondaryContainer.contrastingOnColor(),
             tertiary = tertiary.lighten(0.16f),
             onTertiary = tertiary.lighten(0.16f).contrastingOnColor(),
+            error = darkError,
+            onError = darkError.contrastingOnColor(),
+            errorContainer = darkErrorContainer,
+            onErrorContainer = Color(0xFFFEE2E2),
             background = bg,
             onBackground = Color(0xFFF1F5F9),
             surface = surf,
@@ -61,16 +69,18 @@ data class WateeraThemePreset(
             surfaceVariant = surfHigh,
             onSurfaceVariant = Color(0xFFC2CBD6),
             surfaceContainerLowest = bg,
-            surfaceContainerLow = surf,
+            surfaceContainerLow = surfLow,
             surfaceContainer = surfContainer,
             surfaceContainerHigh = surfHigh,
-            surfaceContainerHighest = surfHigh.lighten(0.04f),
+            surfaceContainerHighest = surfHighest,
             outline = Color(0xFF475569),
             outlineVariant = Color(0xFF283241)
         )
     } else {
         val lightPrimaryContainer = primary.lighten(0.76f)
         val lightSecondaryContainer = secondary.lighten(0.76f)
+        val lightError = Color(0xFFDC2626)
+        val lightErrorContainer = Color(0xFFFEE2E2)
         lightColorScheme(
             primary = primary,
             onPrimary = primary.contrastingOnColor(),
@@ -82,6 +92,10 @@ data class WateeraThemePreset(
             onSecondaryContainer = lightSecondaryContainer.contrastingOnColor(),
             tertiary = tertiary,
             onTertiary = tertiary.contrastingOnColor(),
+            error = lightError,
+            onError = lightError.contrastingOnColor(),
+            errorContainer = lightErrorContainer,
+            onErrorContainer = Color(0xFF7F1D1D),
             background = lightBackground,
             onBackground = Color(0xFF141C24),
             surface = Color.White,
@@ -89,10 +103,10 @@ data class WateeraThemePreset(
             surfaceVariant = lightBackground.darken(0.03f),
             onSurfaceVariant = Color(0xFF475569),
             surfaceContainerLowest = Color.White,
-            surfaceContainerLow = lightSurface,
+            surfaceContainerLow = lightBackground.lighten(0.02f),
             surfaceContainer = lightBackground.darken(0.02f),
             surfaceContainerHigh = lightBackground.darken(0.04f),
-            surfaceContainerHighest = Color.White,
+            surfaceContainerHighest = lightBackground.darken(0.06f),
             outline = Color(0xFFCBD5E1),
             outlineVariant = Color(0xFFE2E8F0)
         )

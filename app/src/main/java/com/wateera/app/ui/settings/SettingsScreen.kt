@@ -86,6 +86,7 @@ import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.preferences.WateeraFont
 import com.wateera.app.core.sync.WATEERA_MASTER_EMAIL
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import com.wateera.app.core.theme.ThemePresets
 import com.wateera.app.core.updater.GitHubUpdateChecker
 import com.wateera.app.core.updater.UpdateCheckResult
@@ -103,6 +104,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val semantics = LocalWateeraSemanticColors.current
     var section by remember { mutableIntStateOf(0) }
     var passphrase by remember { mutableStateOf("") }
     var pendingNativeAccount by remember { mutableStateOf<SignedInAccount?>(null) }
@@ -139,7 +141,7 @@ fun SettingsScreen(
         runCatching {
             val authResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
             val token = authResult.accessToken.orEmpty()
-            val acc = pendingNativeAccount ?: SignedInAccount(authMethod = "NATIVE")
+            val acc = pendingNativeAccount ?: SignedInAccount(authMethod = "NATIVE_GMS")
             if (token.isNotBlank()) {
                 viewModel.onNativeSignInReady(acc, token)
             } else {
@@ -161,13 +163,14 @@ fun SettingsScreen(
     }
 
     fun launchBrowserOAuth() {
-        val intent = viewModel.authManager.createBrowserAuthIntent(authService)
-        if (intent == null) {
-            viewModel.notify("أضف WATEERA_GOOGLE_WEB_CLIENT_ID في GitHub Secrets لتفعيل Google OAuth.")
-        } else {
-            runCatching { browserAuthLauncher.launch(intent) }
-                .onFailure { viewModel.notify("تعذر فتح المتصفح لتسجيل الدخول") }
-        }
+        viewModel.authManager.createBrowserAuthIntent(authService)
+            .onSuccess { intent ->
+                runCatching { browserAuthLauncher.launch(intent) }
+                    .onFailure { viewModel.notify("تعذر فتح المتصفح لتسجيل الدخول") }
+            }
+            .onFailure { err ->
+                viewModel.notify(err.message ?: "أضف WATEERA_GOOGLE_ANDROID_CLIENT_ID في GitHub Secrets لتفعيل تسجيل الدخول عبر المتصفح.")
+            }
     }
 
     val tabLabels = listOf("الميزات", "المظهر", "الصلاة", "الأمان")
@@ -189,23 +192,24 @@ fun SettingsScreen(
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
 
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (section) {
                 0 -> { // Feature Studio
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("مركز الميزات (شغّل اللي تحتاجه بس)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("مركز الميزات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("شغّل اللي تحتاجه بس • إقفال أي ميزة لا يحذف بياناتك", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
-                                Text("إقفال أي ميزة يخفيها فوراً من غير ما يمسح بياناتك.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf(FeaturePreset.CALM_MINIMALIST, FeaturePreset.FULL_POWER, FeaturePreset.STUDENT_LEARNER).forEach { preset ->
                                         FilterChip(
@@ -221,8 +225,8 @@ fun SettingsScreen(
                     FeatureGroup.entries.forEach { group ->
                         val itemsInGroup = WateeraFeature.entries.filter { it.group == group }
                         item(key = group.name) {
-                            WateeraCard {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(group.titleArEg, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     itemsInGroup.forEach { feature ->
                                         Row(
@@ -248,12 +252,15 @@ fun SettingsScreen(
 
                 1 -> { // Theme Studio (symmetrical 2-column responsive grid)
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("استوديو المظهر (16 ستايل)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("استوديو المظهر", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("16 سمة متكاملة • فاتح وداكن وAMOLED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
@@ -303,15 +310,15 @@ fun SettingsScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(RoundedCornerShape(20.dp))
                                         .border(
                                             if (selected) 2.dp else 1.dp,
-                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                            RoundedCornerShape(18.dp)
+                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                            RoundedCornerShape(20.dp)
                                         )
                                         .background(MaterialTheme.colorScheme.surface)
                                         .clickable { viewModel.setThemePreset(theme.id) }
-                                        .padding(vertical = 14.dp, horizontal = 10.dp)
+                                        .padding(vertical = 16.dp, horizontal = 12.dp)
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Box(Modifier.size(22.dp).clip(CircleShape).background(theme.primary))
@@ -330,7 +337,7 @@ fun SettingsScreen(
 
                 2 -> { // Language, Prayer City & Battery Reliability
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("اللغة واللهجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,10 +360,10 @@ fun SettingsScreen(
                         }
                     }
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.BatteryAlert, contentDescription = null, tint = Color(0xFFD97706))
+                                    Icon(Icons.Default.BatteryAlert, contentDescription = null, tint = semantics.warning)
                                     Spacer(Modifier.width(8.dp))
                                     Text(oemTitle, fontWeight = FontWeight.Bold)
                                 }
@@ -382,7 +389,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth().clickable { viewModel.setCity(city) }
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(city.nameAr, fontWeight = if (city.nameAr == prefs.cityName) FontWeight.Bold else FontWeight.Normal)
@@ -394,7 +401,7 @@ fun SettingsScreen(
 
                 else -> { // Security, Native Google Sign-In, Master Panel, Updater & Ownership
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -416,17 +423,20 @@ fun SettingsScreen(
 
                     // Dual-Path Native Google Sign-In + Browser OAuth 2.0 PKCE Card (NO manual token paste!)
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("حساب Google ومزامنة Drive (مجانية 100%)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("حساب Google ومزامنة Drive", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("مجانية 100% • مجلد Wateera Backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                                 val acc = signedInAccount
                                 if (acc == null) {
                                     Text(
-                                        "سجّل الدخول بضغطة واحدة بحساب Gmail على موبايلك (أو عبر المتصفح تلقائياً لو مفيش حساب). كل النسخ محفوظة مشفّرة داخل مجلد Wateera Backups.",
+                                        "سجّل الدخول بضغطة واحدة بحساب Gmail على موبايلك (أو عبر المتصفح تلقائياً لو مفيش حساب). كل النسخ محفوظة مشفّرة.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -461,7 +471,11 @@ fun SettingsScreen(
                                     }
                                 } else {
                                     Text(acc.displayName.ifBlank { acc.email }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text("${acc.email}  •  ${if (acc.authMethod == "BROWSER_PKCE") "متصفح PKCE" else "حساب الجهاز"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    Text(
+                                        "${acc.email}  •  ${if (acc.authMethod == "BROWSER_APPAUTH" || acc.authMethod == "BROWSER_PKCE") "متصفح PKCE" else "حساب الجهاز"}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
                                             enabled = !syncBusy,
@@ -486,7 +500,7 @@ fun SettingsScreen(
                     // Master Device Registry Panel (verified OAuth session only)
                     if (isMaster) {
                         item {
-                            WateeraCard {
+                            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -518,14 +532,14 @@ fun SettingsScreen(
                     // Hidden Developer Broadcast Console (EXCLUSIVELY for verified yousefzaky25@gmail.com)
                     if (com.wateera.app.core.push.DeveloperAuthGuard.isAuthorizedDeveloper(
                             isSignedIn = signedInAccount != null,
-                            isEmailVerified = !signedInAccount?.email.isNullOrBlank(),
+                            isEmailVerified = signedInAccount?.isEmailVerified == true && !signedInAccount?.email.isNullOrBlank(),
                             email = signedInAccount?.email
                         )
                     ) {
                         item {
                             com.wateera.app.ui.admin.DeveloperBroadcastCard(
                                 idTokenProvider = {
-                                    viewModel.authManager.getValidAccessToken(authService).getOrNull()
+                                    viewModel.authManager.getValidIdToken(authService)
                                 },
                                 onNotify = { viewModel.notify(it) }
                             )
@@ -534,12 +548,15 @@ fun SettingsScreen(
 
                     // Encrypted Local Backup
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("نسخ احتياطي محلي مشفّر (AES-256 Tink)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("نسخ احتياطي محلي مشفّر", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("تشفير AES-256-GCM عبر Google Tink", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                                 OutlinedTextField(
                                     value = passphrase,
@@ -567,12 +584,15 @@ fun SettingsScreen(
 
                     // In-App GitHub Updater Card
                     item {
-                        WateeraCard {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("التحديثات التلقائية (GitHub Releases)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("التحديثات التلقائية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("فحص وتحديث مباشر عبر GitHub Releases", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                                 Text("الإصدار الحالي: v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
                                 Row(

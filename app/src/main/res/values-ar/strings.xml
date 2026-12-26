@@ -21,9 +21,12 @@
     <string name="nav_habits">العادات</string>
     <string name="nav_worship">العبادة</string>
     <string name="nav_notebook">الدفتر</string>
-    <string name="nav_roadmaps">المسارات</string>
+    <string name="nav_roadmaps">الأهداف</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="nav_more">المزيد</string>
+    <string name="nav_sections_title">أقسام وتيرة</string>
+    <string name="nav_roadmaps_learning">الأهداف ومصادر التعلم</string>
+    <string name="nav_feature_studio_settings">مركز الميزات والإعدادات</string>
 
     <string name="greeting_morning">صباح الخير %1$s، نتمنى لك يوماً مثمراً</string>
     <string name="greeting_afternoon">مساء الخير %1$s، استمر بوتيرة هادئة</string>

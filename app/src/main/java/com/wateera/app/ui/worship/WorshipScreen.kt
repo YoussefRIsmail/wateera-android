@@ -35,13 +35,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,6 +71,8 @@ import com.wateera.app.core.feature.WateeraFeature
 import com.wateera.app.core.prayer.DailyPrayerTimes
 import com.wateera.app.core.prayer.PrayerEngine
 import com.wateera.app.core.preferences.UserPreferences
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
+import com.wateera.app.ui.components.WateeraCard
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
@@ -110,19 +112,18 @@ fun WorshipScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        androidx.compose.material3.PrimaryTabRow(
+        PrimaryTabRow(
             selectedTabIndex = safeTab,
             modifier = Modifier.fillMaxWidth()
         ) {
             subTabs.forEachIndexed { idx, label ->
-                androidx.compose.material3.Tab(
+                Tab(
                     selected = safeTab == idx,
                     onClick = { selectedTab = idx },
                     text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
 
         when (subTabs[safeTab]) {
             "المواقيت والقبلة" -> PrayerAndQiblaTab(prefs, prayerTimes, onSetRamadanMode)
@@ -153,6 +154,7 @@ private fun PrayerAndQiblaTab(
 
     DisposableEffect(context) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        @Suppress("DEPRECATION")
         val sensor = sm?.getDefaultSensor(Sensor.TYPE_ORIENTATION)
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
@@ -160,21 +162,21 @@ private fun PrayerAndQiblaTab(
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        @Suppress("DEPRECATION")
         if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm?.unregisterListener(listener) }
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = RoundedCornerShape(24.dp)
+            WateeraCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("${prefs.cityName} • $hijri", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
                     Text("الصلاة الجاية: ${next.second}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -187,8 +189,8 @@ private fun PrayerAndQiblaTab(
         }
 
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     prayerTimes.asList().forEach { (key, nameAr, mins) ->
                         val isNext = key == next.first
                         Row(
@@ -209,9 +211,9 @@ private fun PrayerAndQiblaTab(
 
         // Qibla Compass strictly wrapped in LTR so angles never mirror in Arabic RTL
         item {
-            Card(shape = RoundedCornerShape(22.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,6 +224,7 @@ private fun PrayerAndQiblaTab(
                     Spacer(Modifier.height(12.dp))
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         val primaryColor = MaterialTheme.colorScheme.primary
+                        val tertiaryColor = MaterialTheme.colorScheme.tertiary
                         val outlineColor = MaterialTheme.colorScheme.outlineVariant
                         val needleAngle = (qiblaBearing.toFloat() - azimuth)
                         Canvas(modifier = Modifier.size(160.dp)) {
@@ -234,7 +237,7 @@ private fun PrayerAndQiblaTab(
                                     end = Offset(center.x, center.y - r + 14f),
                                     strokeWidth = 10f
                                 )
-                                drawCircle(color = Color(0xFFE9C46A), radius = 12f, center = Offset(center.x, center.y - r + 18f))
+                                drawCircle(color = tertiaryColor, radius = 12f, center = Offset(center.x, center.y - r + 18f))
                             }
                             drawCircle(color = primaryColor, radius = 8f, center = center)
                         }
@@ -247,9 +250,9 @@ private fun PrayerAndQiblaTab(
 
         // Ramadan Mode toggle card
         item {
-            Card(shape = RoundedCornerShape(18.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -274,26 +277,36 @@ private fun SalahAndQadaTab(
 ) {
     val log = worshipLog ?: WorshipLogEntity(epochDay = LocalDate.now().toEpochDay())
     val haptic = LocalHapticFeedback.current
+    val semantics = LocalWateeraSemanticColors.current
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Excused pause toggle
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = if (prefs.excusedPauseActive) Color(0xFFE0F2FE) else MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(18.dp)
+            WateeraCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = if (prefs.excusedPauseActive) semantics.infoContainer else null,
+                contentColor = if (prefs.excusedPauseActive) semantics.onInfoContainer else null
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.PauseCircle, contentDescription = null, tint = Color(0xFF0284C7))
+                    Icon(
+                        Icons.Default.PauseCircle,
+                        contentDescription = null,
+                        tint = if (prefs.excusedPauseActive) semantics.onInfoContainer else semantics.info
+                    )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("إيقاف مؤقت للعذر الشرعي", fontWeight = FontWeight.Bold)
-                        Text("يحفظ سلسلتك بدون أي ضغط", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "يحفظ سلسلتك بدون أي ضغط",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (prefs.excusedPauseActive) semantics.onInfoContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(checked = prefs.excusedPauseActive, onCheckedChange = onSetExcusedPause)
                 }
@@ -308,8 +321,8 @@ private fun SalahAndQadaTab(
                 Triple("المغرب", log.maghribDone) { l: WorshipLogEntity -> l.copy(maghribDone = !l.maghribDone) },
                 Triple("العشاء", log.ishaDone) { l: WorshipLogEntity -> l.copy(ishaDone = !l.ishaDone) }
             )
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("صلوات النهاردة (الفروض)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     prayers.forEach { (name, done, toggle) ->
                         Row(
@@ -326,7 +339,7 @@ private fun SalahAndQadaTab(
                             Icon(
                                 if (done) Icons.Default.CheckCircle else Icons.Outlined.Circle,
                                 contentDescription = null,
-                                tint = if (done) Color(0xFF16A34A) else MaterialTheme.colorScheme.outline
+                                tint = if (done) semantics.success else MaterialTheme.colorScheme.outline
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(name, style = MaterialTheme.typography.titleMedium)
@@ -338,7 +351,7 @@ private fun SalahAndQadaTab(
 
         // Qada Fasting Tracker
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -378,8 +391,8 @@ private fun AthkarAndKhatmahTab(
     val log = worshipLog ?: WorshipLogEntity(epochDay = LocalDate.now().toEpochDay())
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,9 +411,9 @@ private fun AthkarAndKhatmahTab(
 
         // Haptic Counter Circle
         item {
-            Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(dhikr, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -433,7 +446,7 @@ private fun AthkarAndKhatmahTab(
 
         // Khatmah Calculator
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

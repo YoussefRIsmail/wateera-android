@@ -17,25 +17,31 @@ android {
         applicationId = "com.wateera.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.2.0"
+        versionCode = 4
+        versionName = "2.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
 
-        manifestPlaceholders["appAuthRedirectScheme"] = "com.wateera.app"
-
-        val webClientId = System.getenv("WATEERA_GOOGLE_WEB_CLIENT_ID")
+        val webClientId = (System.getenv("WATEERA_GOOGLE_WEB_CLIENT_ID")
             ?: (project.findProperty("WATEERA_GOOGLE_WEB_CLIENT_ID") as? String)
-            ?: ""
-        val androidClientId = System.getenv("WATEERA_GOOGLE_ANDROID_CLIENT_ID")
+            ?: "").trim()
+        val androidClientId = (System.getenv("WATEERA_GOOGLE_ANDROID_CLIENT_ID")
             ?: (project.findProperty("WATEERA_GOOGLE_ANDROID_CLIENT_ID") as? String)
-            ?: ""
-        val pushRelayUrl = System.getenv("WATEERA_PUSH_RELAY_URL")
+            ?: "").trim()
+        val pushRelayUrl = (System.getenv("WATEERA_PUSH_RELAY_URL")
             ?: (project.findProperty("WATEERA_PUSH_RELAY_URL") as? String)
-            ?: ""
+            ?: "").trim()
+
+        val reversedRedirectScheme = if (androidClientId.endsWith(".apps.googleusercontent.com")) {
+            "com.googleusercontent.apps." + androidClientId.removeSuffix(".apps.googleusercontent.com")
+        } else {
+            "com.wateera.app.auth"
+        }
+        manifestPlaceholders["appAuthRedirectScheme"] = reversedRedirectScheme
+
         buildConfigField("String", "WATEERA_GOOGLE_WEB_CLIENT_ID", "\"$webClientId\"")
         buildConfigField("String", "WATEERA_GOOGLE_ANDROID_CLIENT_ID", "\"$androidClientId\"")
         buildConfigField("String", "WATEERA_PUSH_RELAY_URL", "\"$pushRelayUrl\"")
@@ -161,6 +167,7 @@ dependencies {
     implementation(libs.google.identity.googleid)
     implementation(libs.play.services.auth)
     implementation(libs.openid.appauth)
+    implementation(libs.firebase.messaging)
 
     implementation(libs.tink.android)
 
@@ -169,4 +176,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

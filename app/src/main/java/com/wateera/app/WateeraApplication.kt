@@ -24,6 +24,12 @@ class WateeraApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        runCatching {
+            if (com.google.firebase.FirebaseApp.getApps(this).isNotEmpty()) {
+                com.google.firebase.messaging.FirebaseMessaging.getInstance()
+                    .subscribeToTopic("wateera_announcements")
+            }
+        }
     }
 
     private fun createNotificationChannels() {

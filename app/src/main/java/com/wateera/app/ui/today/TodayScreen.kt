@@ -25,8 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wateera.app.core.database.EnergyLevel
@@ -53,7 +50,9 @@ import com.wateera.app.core.prayer.PrayerEngine
 import com.wateera.app.core.preferences.AppLocaleMode
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.theme.LocalGentleMode
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import com.wateera.app.ui.components.MorningEveningRitualSheet
+import com.wateera.app.ui.components.WateeraCard
 import com.wateera.app.ui.components.WateeraTaskCard
 import java.time.LocalDate
 import java.time.LocalTime
@@ -77,6 +76,7 @@ fun TodayScreen(
     onReplan: () -> Unit
 ) {
     val gentleMode = LocalGentleMode.current
+    val semantics = LocalWateeraSemanticColors.current
     val today = remember { LocalDate.now() }
     val todayTasks = remember(tasks, todayEpochDay) {
         tasks.filter { it.scheduledEpochDay == todayEpochDay || (it.scheduledEpochDay == null && !it.isCompleted) }
@@ -152,12 +152,9 @@ fun TodayScreen(
             }
         }
 
-        // Progress + Wavy indicator
+        // Progress card
         item(key = "progress") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(22.dp)
-            ) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -192,18 +189,18 @@ fun TodayScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFEF3C7))
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .background(semantics.warningContainer)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 "اليوم مزحوم شوية ($totalPlannedMin د)",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF92400E)
+                                color = semantics.onWarningContainer
                             )
                             TextButton(onClick = onReplan) {
-                                Text("رتّب اللي فاضل", color = Color(0xFF92400E))
+                                Text("رتّب اللي فاضل", color = semantics.onWarningContainer)
                             }
                         }
                     }
@@ -218,15 +215,15 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Card(
+                    WateeraCard(
                         modifier = Modifier
                             .weight(1f)
                             .clickable { showMorningSheet = true },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(16.dp)
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Default.WbSunny, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -234,15 +231,15 @@ fun TodayScreen(
                             Text("تخطيط الصبح", style = MaterialTheme.typography.labelLarge)
                         }
                     }
-                    Card(
+                    WateeraCard(
                         modifier = Modifier
                             .weight(1f)
                             .clickable { showEveningSheet = true },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(16.dp)
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
@@ -257,13 +254,10 @@ fun TodayScreen(
         // Top 3 Focus Card
         if (topThree.isNotEmpty()) {
             item(key = "top3") {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = semantics.warning, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("أهم 3 حاجات النهاردة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
@@ -279,7 +273,7 @@ fun TodayScreen(
                                 Icon(
                                     Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = if (task.isCompleted) Color(0xFF16A34A) else MaterialTheme.colorScheme.outline,
+                                    tint = if (task.isCompleted) semantics.success else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))

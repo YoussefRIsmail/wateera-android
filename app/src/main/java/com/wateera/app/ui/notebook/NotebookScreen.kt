@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +59,7 @@ import com.wateera.app.core.database.NoteBlockType
 import com.wateera.app.core.database.NoteEntity
 import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.WateeraFeature
+import com.wateera.app.ui.components.WateeraCard
 import kotlinx.coroutines.launch
 
 @Composable
@@ -130,13 +129,12 @@ fun NotebookScreen(
         }
 
         items(notes, key = { it.id }) { note ->
-            Card(
+            WateeraCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { editingNote = note },
-                shape = RoundedCornerShape(18.dp)
+                    .clickable { editingNote = note }
             ) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (note.isPinned) {
@@ -179,10 +177,12 @@ private fun NoteBlockEditor(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(top = 12.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -207,15 +207,20 @@ private fun NoteBlockEditor(
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             label = { Text("العنوان") },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             singleLine = true
         )
         Spacer(Modifier.height(8.dp))
 
         // Add Block Toolbar
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             items(
                 listOf(
                     "فقرة" to NoteBlockType.PARAGRAPH,
@@ -240,12 +245,11 @@ private fun NoteBlockEditor(
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 80.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 80.dp)
         ) {
             items(blocks.indices.toList(), key = { blocks[it].id }) { idx ->
                 val block = blocks[idx]
@@ -257,17 +261,15 @@ private fun NoteBlockEditor(
                         if (firstLetter != null && firstLetter in '\u0000'..'\u007F') LayoutDirection.Ltr else LayoutDirection.Rtl
                     }
                 }
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = when (block.type) {
-                            NoteBlockType.CALLOUT -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            NoteBlockType.CODE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            else -> MaterialTheme.colorScheme.surface
-                        }
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                WateeraCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = when (block.type) {
+                        NoteBlockType.CALLOUT -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        NoteBlockType.CODE -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        else -> null
+                    }
                 ) {
-                    Column(Modifier.padding(10.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -315,7 +317,7 @@ private fun NoteBlockEditor(
                                     } else {
                                         MaterialTheme.typography.bodyLarge
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     minLines = if (block.type == NoteBlockType.CODE) 2 else 1
                                 )
                             }

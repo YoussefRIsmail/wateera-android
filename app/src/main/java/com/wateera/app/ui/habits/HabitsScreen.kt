@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +56,8 @@ import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.WateeraFeature
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.theme.LocalGentleMode
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
+import com.wateera.app.ui.components.WateeraCard
 
 @Composable
 fun HabitsScreen(
@@ -75,6 +75,7 @@ fun HabitsScreen(
     onDeleteCountdown: (String) -> Unit
 ) {
     val gentleMode = LocalGentleMode.current
+    val semantics = LocalWateeraSemanticColors.current
     val haptic = LocalHapticFeedback.current
     var showAddHabit by remember { mutableStateOf(false) }
     var showAddCountdown by remember { mutableStateOf(false) }
@@ -105,13 +106,14 @@ fun HabitsScreen(
         if (flags.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
             item(key = "xp") {
                 val xpInLevel = prefs.xpPoints % 150
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
-                    shape = RoundedCornerShape(20.dp)
+                WateeraCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFFD97706))
+                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = semantics.warning)
                             Spacer(Modifier.width(8.dp))
                             Text("المستوى ${prefs.level}: ${prefs.rankTitleArEg}", fontWeight = FontWeight.Bold)
                         }
@@ -129,11 +131,8 @@ fun HabitsScreen(
             val isDone = isFrozen || currentVal >= habit.targetValue
             val habitColor = runCatching { Color(android.graphics.Color.parseColor(habit.colorHex)) }.getOrDefault(MaterialTheme.colorScheme.primary)
 
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -142,7 +141,7 @@ fun HabitsScreen(
                             Icon(
                                 imageVector = if (isDone) Icons.Default.CheckCircle else Icons.Outlined.Circle,
                                 contentDescription = null,
-                                tint = if (isDone) Color(0xFF16A34A) else habitColor,
+                                tint = if (isDone) semantics.success else habitColor,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -158,7 +157,7 @@ fun HabitsScreen(
                         }
                         if (flags.isEnabled(WateeraFeature.STREAK_FREEZE_REST_DAYS) && !isDone && habit.freezeBalance > 0) {
                             IconButton(onClick = { onFreezeHabit(habit) }) {
-                                Icon(Icons.Default.AcUnit, contentDescription = "تجميد", tint = Color(0xFF0EA5E9))
+                                Icon(Icons.Default.AcUnit, contentDescription = "تجميد", tint = semantics.info)
                             }
                         }
                         IconButton(onClick = { onDeleteHabit(habit.id) }) {
@@ -166,7 +165,7 @@ fun HabitsScreen(
                         }
                     }
 
-                    // 28-day mini heatmap strip
+                    // 21-day mini heatmap strip
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -175,7 +174,7 @@ fun HabitsScreen(
                             val day = todayEpochDay - d
                             val dayLog = logs.firstOrNull { it.habitId == habit.id && it.epochDay == day }
                             val cellColor = when {
-                                dayLog?.status == HabitLogStatus.FROZEN.name -> Color(0xFF38BDF8)
+                                dayLog?.status == HabitLogStatus.FROZEN.name -> semantics.info
                                 dayLog != null && dayLog.value >= habit.targetValue -> habitColor
                                 dayLog != null && dayLog.value > 0 -> habitColor.copy(alpha = 0.45f)
                                 else -> MaterialTheme.colorScheme.surfaceVariant
@@ -209,8 +208,8 @@ fun HabitsScreen(
             }
             items(countdowns, key = { it.id }) { cd ->
                 val daysLeft = cd.targetEpochDay - todayEpochDay
-                Card(shape = RoundedCornerShape(16.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {

@@ -240,12 +240,12 @@ class WateeraViewModel @Inject constructor(
 
     fun onNativeSignInReady(account: SignedInAccount, accessToken: String) {
         viewModelScope.launch {
-            _signedInAccount.value = account
-            authManager.saveAccount(account)
-            preferencesRepository.setGoogleDriveAccount(account.email, "")
-            _authStatusMessage.value = "متصل بحساب ${account.email}"
-            notify("تم تسجيل الدخول بنجاح: ${account.displayName} ✓")
-            performDriveUploadWithToken(accessToken, account.email, "")
+            val persisted = authManager.persistNativeSession(account, accessToken)
+            _signedInAccount.value = persisted
+            preferencesRepository.setGoogleDriveAccount(persisted.email, "")
+            _authStatusMessage.value = "متصل بحساب ${persisted.email}"
+            notify("تم تسجيل الدخول بنجاح: ${persisted.displayName.ifBlank { persisted.email }} ✓")
+            performDriveUploadWithToken(accessToken, persisted.email, "")
         }
     }
 

@@ -1,24 +1,31 @@
 package com.wateera.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -30,16 +37,20 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,13 +63,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.wateera.app.core.feature.WateeraFeature
 import com.wateera.app.core.preferences.LockScope
 import com.wateera.app.core.theme.WateeraTheme
+import com.wateera.app.core.updater.UpdateCheckResult
 import com.wateera.app.ui.WateeraViewModel
 import com.wateera.app.ui.components.QuickAddTaskSheet
 import com.wateera.app.ui.components.VoiceRambleSheet
+import com.wateera.app.ui.components.WateeraCard
 import com.wateera.app.ui.habits.HabitsScreen
 import com.wateera.app.ui.notebook.NotebookScreen
 import com.wateera.app.ui.onboarding.OnboardingWizard
@@ -70,14 +86,14 @@ import com.wateera.app.ui.today.TodayScreen
 import com.wateera.app.ui.worship.WorshipScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-private enum class WateeraTab(val label: String, val icon: ImageVector) {
-    TODAY("النهاردة", Icons.Default.Today),
-    PLANS("الخطط", Icons.Default.CalendarMonth),
-    HABITS("العادات", Icons.Default.CheckCircle),
-    WORSHIP("العبادة", Icons.Default.Mosque),
-    NOTEBOOK("الدفتر", Icons.Default.EditNote),
-    ROADMAPS("الأهداف", Icons.Default.Flag),
-    SETTINGS("الإعدادات", Icons.Default.Settings)
+private enum class WateeraTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    TODAY(R.string.nav_today, Icons.Default.Today),
+    PLANS(R.string.nav_plans, Icons.Default.CalendarMonth),
+    HABITS(R.string.nav_habits, Icons.Default.CheckCircle),
+    WORSHIP(R.string.nav_worship, Icons.Default.Mosque),
+    NOTEBOOK(R.string.nav_notebook, Icons.Default.EditNote),
+    ROADMAPS(R.string.nav_roadmaps, Icons.Default.Flag),
+    SETTINGS(R.string.nav_settings, Icons.Default.Settings)
 }
 
 @AndroidEntryPoint
@@ -195,6 +211,14 @@ class MainActivity : AppCompatActivity() {
                     viewModel.computeTodayPrayers(prefs)
                 }
 
+                val navItemColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     snackbarHost = {
@@ -211,25 +235,32 @@ class MainActivity : AppCompatActivity() {
                     floatingActionButton = {
                         if (activeTab in listOf(WateeraTab.TODAY, WateeraTab.PLANS)) {
                             FloatingActionButton(onClick = { showQuickAdd = true }) {
-                                Icon(Icons.Default.Add, contentDescription = "إضافة مهمة")
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.shortcut_add_task))
                             }
                         }
                     },
                     bottomBar = {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ) {
                             enabledTabs.take(4).forEach { tab ->
+                                val tabLabel = stringResource(tab.labelRes)
                                 NavigationBarItem(
                                     selected = activeTab == tab,
                                     onClick = { activeTab = tab },
-                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label, maxLines = 1) }
+                                    icon = { Icon(tab.icon, contentDescription = tabLabel) },
+                                    label = { Text(tabLabel, maxLines = 1) },
+                                    colors = navItemColors
                                 )
                             }
+                            val moreLabel = stringResource(R.string.nav_more)
                             NavigationBarItem(
                                 selected = activeTab in listOf(WateeraTab.ROADMAPS, WateeraTab.SETTINGS) || showMoreSheet,
                                 onClick = { showMoreSheet = true },
-                                icon = { Icon(Icons.Default.MoreHoriz, contentDescription = "المزيد") },
-                                label = { Text("المزيد", maxLines = 1) }
+                                icon = { Icon(Icons.Default.MoreHoriz, contentDescription = moreLabel) },
+                                label = { Text(moreLabel, maxLines = 1) },
+                                colors = navItemColors
                             )
                         }
                     }
@@ -323,24 +354,27 @@ class MainActivity : AppCompatActivity() {
                 if (showMoreSheet) {
                     ModalBottomSheet(onDismissRequest = { showMoreSheet = false }) {
                         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("أقسام وتيرة", style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.nav_sections_title), style = MaterialTheme.typography.titleLarge)
                             if (enabledTabs.size > 4) {
                                 enabledTabs.drop(4).forEach { tab ->
                                     TextButton(onClick = { activeTab = tab; showMoreSheet = false }) {
                                         Icon(tab.icon, contentDescription = null)
-                                        Text("  ${tab.label}")
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(stringResource(tab.labelRes))
                                     }
                                 }
                             }
                             if (flags.isEnabled(WateeraFeature.GOAL_ROADMAPS_KANBAN) || flags.isEnabled(WateeraFeature.LEARNING_RESOURCES_HUB)) {
                                 TextButton(onClick = { activeTab = WateeraTab.ROADMAPS; showMoreSheet = false }) {
                                     Icon(WateeraTab.ROADMAPS.icon, contentDescription = null)
-                                    Text("  الأهداف ومصادر التعلم")
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(stringResource(R.string.nav_roadmaps_learning))
                                 }
                             }
                             TextButton(onClick = { activeTab = WateeraTab.SETTINGS; showMoreSheet = false }) {
                                 Icon(WateeraTab.SETTINGS.icon, contentDescription = null)
-                                Text("  مركز الميزات والإعدادات")
+                                Spacer(Modifier.width(12.dp))
+                                Text(stringResource(R.string.nav_feature_studio_settings))
                             }
                         }
                     }
@@ -376,22 +410,77 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-                val availableUpdate = updateState as? com.wateera.app.core.updater.UpdateCheckResult.UpdateAvailable
+                val availableUpdate = updateState as? UpdateCheckResult.UpdateAvailable
                 val downloadProgress by viewModel.updateDownloadProgress.collectAsState()
                 if (availableUpdate != null) {
-                    androidx.compose.material3.AlertDialog(
+                    AlertDialog(
                         onDismissRequest = { viewModel.dismissUpdateDialog() },
-                        title = { Text("تحديث جديد متاح (v${availableUpdate.latestVersion})") },
+                        title = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("تحديث جديد متاح", fontWeight = FontWeight.Bold)
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(
+                                        text = "v${availableUpdate.currentVersion} ← v${availableUpdate.latestVersion}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    availableUpdate.releaseNotes.ifBlank {
-                                        "يتوفر إصدار أحدث من وتيرة (الحالي: v${availableUpdate.currentVersion}). تحب تحمّله دلوقتي؟"
-                                    }
+                                    "إيه الجديد في الإصدار ده؟",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
                                 )
+                                WateeraCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 260.dp),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        availableUpdate.sections.forEach { section ->
+                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(
+                                                    text = section.heading,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                section.items.forEach { bullet ->
+                                                    Text(
+                                                        text = "• $bullet",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 downloadProgress?.let { p ->
-                                    androidx.compose.material3.LinearProgressIndicator(progress = { p })
-                                    Text("جاري التحميل: ${(p * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                                    LinearProgressIndicator(
+                                        progress = { p },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Text(
+                                        "جاري التحميل: ${(p * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         },
@@ -406,7 +495,7 @@ class MainActivity : AppCompatActivity() {
                         dismissButton = {
                             TextButton(onClick = {
                                 runCatching {
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(availableUpdate.releasePageUrl)))
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(availableUpdate.releasePageUrl)))
                                 }
                                 viewModel.dismissUpdateDialog()
                             }) { Text("تحميل من المتصفح") }

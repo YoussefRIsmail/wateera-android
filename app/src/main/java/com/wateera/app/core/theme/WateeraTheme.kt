@@ -3,24 +3,82 @@ package com.wateera.app.core.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
+
+val WateeraShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
+@Immutable
+data class WateeraSemanticColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val warning: Color,
+    val onWarning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val info: Color,
+    val onInfo: Color,
+    val infoContainer: Color,
+    val onInfoContainer: Color
+)
+
+private val LightSemanticColors = WateeraSemanticColors(
+    success = Color(0xFF15803D),
+    onSuccess = Color.White,
+    successContainer = Color(0xFFDCFCE7),
+    onSuccessContainer = Color(0xFF14532D),
+    warning = Color(0xFFD97706),
+    onWarning = Color.White,
+    warningContainer = Color(0xFFFEF3C7),
+    onWarningContainer = Color(0xFF92400E),
+    info = Color(0xFF0284C7),
+    onInfo = Color.White,
+    infoContainer = Color(0xFFE0F2FE),
+    onInfoContainer = Color(0xFF0C4A6E)
+)
+
+private val DarkSemanticColors = WateeraSemanticColors(
+    success = Color(0xFF4ADE80),
+    onSuccess = Color(0xFF052E16),
+    successContainer = Color(0xFF14532D),
+    onSuccessContainer = Color(0xFFDCFCE7),
+    warning = Color(0xFFFBBF24),
+    onWarning = Color(0xFF451A03),
+    warningContainer = Color(0xFF451A03),
+    onWarningContainer = Color(0xFFFEF3C7),
+    info = Color(0xFF38BDF8),
+    onInfo = Color(0xFF082F49),
+    infoContainer = Color(0xFF0C4A6E),
+    onInfoContainer = Color(0xFFE0F2FE)
+)
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalIsGlassTheme = staticCompositionLocalOf { false }
 val LocalGentleMode = staticCompositionLocalOf { false }
 val LocalExpressiveMotion = staticCompositionLocalOf { true }
+val LocalWateeraSemanticColors = staticCompositionLocalOf { LightSemanticColors }
 
 @Composable
 fun WateeraTheme(
@@ -42,10 +100,24 @@ fun WateeraTheme(
     val colorScheme = when {
         prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val base = if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            if (useAmoled) base.copy(background = Color.Black, surface = Color(0xFF0A0A0C)) else base
+            if (useAmoled) {
+                base.copy(
+                    background = Color.Black,
+                    surface = Color.Black,
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF0A0A0A),
+                    surfaceContainer = Color(0xFF101010),
+                    surfaceContainerHigh = Color(0xFF161616),
+                    surfaceContainerHighest = Color(0xFF1E1E1E)
+                )
+            } else {
+                base
+            }
         }
         else -> preset.toColorScheme(dark = useDark, amoled = useAmoled)
     }
+
+    val semanticColors = if (useDark) DarkSemanticColors else LightSemanticColors
 
     // Keep system status bar & navigation bar icon contrast synced with Wateera's active theme
     val view = LocalView.current
@@ -65,10 +137,12 @@ fun WateeraTheme(
         LocalIsDarkTheme provides useDark,
         LocalIsGlassTheme provides preset.isGlassStyle,
         LocalGentleMode provides gentleMode,
-        LocalExpressiveMotion provides prefs.expressiveMotion
+        LocalExpressiveMotion provides prefs.expressiveMotion,
+        LocalWateeraSemanticColors provides semanticColors
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = WateeraShapes,
             typography = wateeraTypography(prefs.fontFamily, prefs.fontScaleMultiplier),
             content = content
         )

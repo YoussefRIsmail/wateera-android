@@ -32,3 +32,7 @@
 # AppAuth
 -keep class net.openid.appauth.** { *; }
 -dontwarn net.openid.appauth.**
+
+# Firebase Cloud Messaging (optional conditional activation)
+-keep class com.wateera.app.core.push.WateeraMessagingService { *; }
+-dontwarn com.google.firebase.**

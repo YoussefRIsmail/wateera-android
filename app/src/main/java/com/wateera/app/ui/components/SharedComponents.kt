@@ -59,7 +59,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +76,7 @@ import com.wateera.app.core.nlp.ArabicTaskNlpParser
 import com.wateera.app.core.prayer.DailyPrayerTimes
 import com.wateera.app.core.theme.LocalGentleMode
 import com.wateera.app.core.theme.LocalIsDarkTheme
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import java.time.LocalDate
 
 /**
@@ -85,19 +85,24 @@ import java.time.LocalDate
 @Composable
 fun WateeraCard(
     modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
+    val resolvedContainer = containerColor
+        ?: if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+    val resolvedContent = contentColor ?: MaterialTheme.colorScheme.onSurface
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            containerColor = resolvedContainer,
+            contentColor = resolvedContent
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.7f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         ),
         content = content
     )
@@ -114,6 +119,8 @@ fun WateeraTaskCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val gentleMode = LocalGentleMode.current
+    val isDark = LocalIsDarkTheme.current
+    val semantics = LocalWateeraSemanticColors.current
     val dismissState = rememberSwipeToDismissBoxState(
         positionalThreshold = { totalDistance -> totalDistance * 0.35f }
     )
@@ -142,8 +149,8 @@ fun WateeraTaskCard(
             val dir = dismissState.dismissDirection
             val bgColor by animateColorAsState(
                 when (dir) {
-                    SwipeToDismissBoxValue.StartToEnd -> Color(0xFF16A34A)
-                    SwipeToDismissBoxValue.EndToStart -> Color(0xFFD97706)
+                    SwipeToDismissBoxValue.StartToEnd -> semantics.success
+                    SwipeToDismissBoxValue.EndToStart -> semantics.warning
                     SwipeToDismissBoxValue.Settled -> Color.Transparent
                 },
                 label = "swipe_bg"
@@ -151,7 +158,7 @@ fun WateeraTaskCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(bgColor)
                     .padding(horizontal = 20.dp),
                 contentAlignment = if (dir == SwipeToDismissBoxValue.StartToEnd) {
@@ -168,7 +175,7 @@ fun WateeraTaskCard(
                             Icons.Default.Snooze
                         },
                         contentDescription = null,
-                        tint = Color.White
+                        tint = if (dir == SwipeToDismissBoxValue.StartToEnd) semantics.onSuccess else semantics.onWarning
                     )
                 }
             }
@@ -176,30 +183,31 @@ fun WateeraTaskCard(
     ) {
         val priorityColor = when {
             gentleMode -> MaterialTheme.colorScheme.primary
-            task.priority == 1 -> Color(0xFFDC2626)
-            task.priority == 2 -> Color(0xFFD97706)
-            task.priority == 3 -> Color(0xFF2563EB)
+            task.priority == 1 -> MaterialTheme.colorScheme.error
+            task.priority == 2 -> semantics.warning
+            task.priority == 3 -> semantics.info
             else -> MaterialTheme.colorScheme.outline
         }
         val today = LocalDate.now().toEpochDay()
         val isOverdue = !gentleMode && !task.isCompleted && task.deadlineEpochDay != null && task.deadlineEpochDay < today
+        val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
 
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .border(
                     width = 1.dp,
-                    color = if (isOverdue) Color(0xFFDC2626).copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(18.dp)
+                    color = if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(20.dp)
                 )
                 .clickable(onClick = onClick),
-            color = MaterialTheme.colorScheme.surface
+            color = cardBg
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -215,7 +223,7 @@ fun WateeraTaskCard(
                     Icon(
                         imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
                         contentDescription = null,
-                        tint = if (task.isCompleted) Color(0xFF16A34A) else priorityColor,
+                        tint = if (task.isCompleted) semantics.success else priorityColor,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -226,7 +234,7 @@ fun WateeraTaskCard(
                             Icon(
                                 Icons.Default.Star,
                                 contentDescription = null,
-                                tint = Color(0xFFE9C46A),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
@@ -265,7 +273,7 @@ fun WateeraTaskCard(
                             Text(
                                 text = "متأخر عن الميعاد",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFDC2626)
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -298,6 +306,7 @@ private fun MiniMetaChip(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickAddTaskSheet(
     onDismiss: () -> Unit,
@@ -344,14 +353,14 @@ fun QuickAddTaskSheet(
             )
             if (preview != null) {
                 Spacer(Modifier.height(10.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-                    shape = RoundedCornerShape(14.dp)
+                WateeraCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(10.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -454,7 +463,7 @@ fun VoiceRambleSheet(
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 label = { Text("النص (أو اكتب كذا مهمة مفصولين بفاصلة أو 'وكمان')") },
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             )
             if (drafts.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
@@ -495,6 +504,7 @@ fun MorningEveningRitualSheet(
     onRollToTomorrow: () -> Unit,
     onSaveReflection: (String) -> Unit
 ) {
+    val semantics = LocalWateeraSemanticColors.current
     var reflection by remember { mutableStateOf("") }
     val totalMinutes = pendingTasks.sumOf { it.durationMinutes }
     val overbooked = totalMinutes > dailyCapacityMinutes
@@ -513,13 +523,12 @@ fun MorningEveningRitualSheet(
             )
             Spacer(Modifier.height(12.dp))
             if (isMorning) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (overbooked) Color(0xFFFEF3C7) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                WateeraCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = if (overbooked) semantics.warningContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                    contentColor = if (overbooked) semantics.onWarningContainer else MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
-                    Column(Modifier.padding(14.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Text("إجمالي المخطط النهاردة: $totalMinutes دقيقة / $dailyCapacityMinutes دقيقة", fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -534,11 +543,12 @@ fun MorningEveningRitualSheet(
                     Text("تمام، يلا نبدأ!")
                 }
             } else {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-                    shape = RoundedCornerShape(16.dp)
+                WateeraCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
-                    Column(Modifier.padding(14.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Text("أنجزت النهاردة $completedCount مهام!", fontWeight = FontWeight.Bold)
                         Text("متبقي ${pendingTasks.size} مهام غير مكتملة", style = MaterialTheme.typography.bodySmall)
                     }
@@ -549,7 +559,7 @@ fun MorningEveningRitualSheet(
                     onValueChange = { reflection = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("جملة محاسبة أو امتنان عن النهاردة (اختياري)") },
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

@@ -27,15 +27,15 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wateera.app.core.audio.AmbientTrack
@@ -53,7 +52,9 @@ import com.wateera.app.core.database.TaskEntity
 import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.WateeraFeature
 import com.wateera.app.core.prayer.DailyPrayerTimes
+import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import com.wateera.app.ui.PomodoroState
+import com.wateera.app.ui.components.WateeraCard
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -89,21 +90,19 @@ fun PlansScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(top = 12.dp)
     ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        PrimaryTabRow(
+            selectedTabIndex = safeTab,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            items(subTabs.indices.toList()) { idx ->
-                FilterChip(
+            subTabs.forEachIndexed { idx, label ->
+                Tab(
                     selected = safeTab == idx,
                     onClick = { selectedTab = idx },
-                    label = { Text(subTabs[idx]) }
+                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
 
         when (subTabs[safeTab]) {
             "الخط الزمني" -> VisualTimelineTab(tasks, prayerTimes, todayEpochDay, onReplan, onToggleTask)
@@ -129,8 +128,8 @@ private fun VisualTimelineTab(
     val nowMinutes = LocalTime.now().let { it.hour * 60 + it.minute }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(
@@ -149,14 +148,14 @@ private fun VisualTimelineTab(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(prayerTimes.asList().filter { it.first != "SUNRISE" }) { (_, nameAr, mins) ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)),
-                        shape = RoundedCornerShape(12.dp)
+                    WateeraCard(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
                         Text(
                             "$nameAr ${DailyPrayerTimes.formatMinutes12h(mins)}",
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -165,10 +164,10 @@ private fun VisualTimelineTab(
 
         if (scheduled.isEmpty()) {
             item {
-                Card(shape = RoundedCornerShape(18.dp)) {
+                WateeraCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "مفيش مهام بوقت محدد النهاردة. أضف مهمة زي \"مذاكرة الساعة 5 م ~45د\" عشان تظهر هنا.",
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -195,7 +194,7 @@ private fun VisualTimelineTab(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             )
@@ -205,21 +204,18 @@ private fun VisualTimelineTab(
 
                 if (nowMinutes in start..end) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFDC2626)))
-                        Box(Modifier.weight(1f).height(2.dp).background(Color(0xFFDC2626)))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                        Box(Modifier.weight(1f).height(2.dp).background(MaterialTheme.colorScheme.error))
                     }
                 }
 
-                Card(
+                WateeraCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onToggleTask(task) },
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (task.isCompleted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
-                    ),
-                    shape = RoundedCornerShape(18.dp)
+                    containerColor = if (task.isCompleted) MaterialTheme.colorScheme.surfaceVariant else null
                 ) {
-                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.width(82.dp)) {
                             Text(DailyPrayerTimes.formatMinutes12h(start), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Text("${task.durationMinutes} دقيقة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,15 +244,15 @@ private fun WeeklyGridTab(tasks: List<TaskEntity>, todayEpochDay: Long) {
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items((0..6).toList()) { offset ->
             val day = startOfWeek.plusDays(offset.toLong())
             val dayTasks = tasks.filter { it.scheduledEpochDay == day.toEpochDay() || it.recurrenceRule == "DAILY" }
             val dayName = day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ar"))
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -275,6 +271,7 @@ private fun WeeklyGridTab(tasks: List<TaskEntity>, todayEpochDay: Long) {
 
 @Composable
 private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEntity) -> Unit) {
+    val semantics = LocalWateeraSemanticColors.current
     val active = tasks.filter { !it.isCompleted }
     val today = LocalDate.now().toEpochDay()
     val q1 = active.filter { it.priority <= 2 && (it.deadlineEpochDay != null && it.deadlineEpochDay <= today + 2) }
@@ -283,7 +280,7 @@ private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEnti
     val q4 = active.filter { it !in q1 && it !in q2 && it !in q3 }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -291,17 +288,17 @@ private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEnti
         }
         items(
             listOf(
-                Triple("مهم وعاجل (اعمله فوراً)", Color(0xFFDC2626), q1),
-                Triple("مهم وغير عاجل (خططله)", Color(0xFF2563EB), q2),
-                Triple("عاجل وأقل أهمية (فوّضه)", Color(0xFFD97706), q3),
-                Triple("غير مهم وغير عاجل (أجّله)", Color(0xFF64748B), q4)
+                Triple("مهم وعاجل (اعمله فوراً)", MaterialTheme.colorScheme.error, q1),
+                Triple("مهم وغير عاجل (خططله)", semantics.info, q2),
+                Triple("عاجل وأقل أهمية (فوّضه)", semantics.warning, q3),
+                Triple("غير مهم وغير عاجل (أجّله)", MaterialTheme.colorScheme.onSurfaceVariant, q4)
             )
         ) { (title, color, list) ->
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.08f))
+            WateeraCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = color.copy(alpha = 0.08f)
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("$title (${list.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
                     if (list.isEmpty()) {
                         Text("فاضي", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -336,7 +333,7 @@ private fun PomodoroFocusTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -382,7 +379,7 @@ private fun PomodoroFocusTab(
             }
         }
         item {
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

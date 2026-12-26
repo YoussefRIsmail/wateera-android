@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Release tag (e.g., v2.2.0)"
+        description: "Release tag (e.g., v2.2.1)"
         type: string
         default: ""
 
@@ -24,6 +24,10 @@ jobs:
   verify-and-build:
     name: Lint, Unit Tests & APK Build
     runs-on: ubuntu-latest
+    env:
+      WATEERA_GOOGLE_WEB_CLIENT_ID: ${{ secrets.WATEERA_GOOGLE_WEB_CLIENT_ID }}
+      WATEERA_GOOGLE_ANDROID_CLIENT_ID: ${{ secrets.WATEERA_GOOGLE_ANDROID_CLIENT_ID }}
+      WATEERA_PUSH_RELAY_URL: ${{ secrets.WATEERA_PUSH_RELAY_URL }}
 
     steps:
       - name: Checkout repository
@@ -75,9 +79,6 @@ jobs:
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-          WATEERA_GOOGLE_WEB_CLIENT_ID: ${{ secrets.WATEERA_GOOGLE_WEB_CLIENT_ID }}
-          WATEERA_GOOGLE_ANDROID_CLIENT_ID: ${{ secrets.WATEERA_GOOGLE_ANDROID_CLIENT_ID }}
-          WATEERA_PUSH_RELAY_URL: ${{ secrets.WATEERA_PUSH_RELAY_URL }}
         run: ./gradlew assembleDebug assembleRelease --no-daemon
 
       - name: Upload Lint & Test Reports
@@ -104,13 +105,20 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
+      - name: Extract User-Friendly Arabic Release Notes
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+        run: |
+          awk '/^## v/{if(found) exit; found=1} found' CHANGELOG_AR.md > release_notes.md
+          if [ ! -s release_notes.md ]; then echo "تحديث جديد لتحسين الأداء والاستقرار في تطبيق وتيرة." > release_notes.md; fi
+
       - name: Publish GitHub Release (on v* tag or manual dispatch)
         if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
           name: "Wateera ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}"
-          generate_release_notes: true
+          body_path: release_notes.md
+          generate_release_notes: false
           files: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/debug/*.apk

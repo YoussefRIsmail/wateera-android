@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.wateera.app.core.database.GlobalSearchFtsEntity
 import com.wateera.app.core.database.NoteEntity
 import com.wateera.app.core.database.TaskEntity
+import com.wateera.app.ui.components.WateeraCard
 
 @Composable
 fun GlobalSearchAndTrashSheet(
@@ -52,7 +52,7 @@ fun GlobalSearchAndTrashSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 28.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,7 +71,7 @@ fun GlobalSearchAndTrashSheet(
                     modifier = Modifier.fillMaxWidth(),
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     label = { Text("دوّر في المهام والعادات والدفتر...") },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true
                 )
                 Spacer(Modifier.height(10.dp))
@@ -80,8 +80,8 @@ fun GlobalSearchAndTrashSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(results, key = { "${it.entityType}_${it.entityId}" }) { item ->
-                        Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp)) {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp)) {
                                 Text(item.title, fontWeight = FontWeight.Bold)
                                 Text(item.entityType, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
@@ -94,8 +94,8 @@ fun GlobalSearchAndTrashSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(trashedTasks, key = { "t_${it.id}" }) { t ->
-                        Card(shape = RoundedCornerShape(14.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(t.title, fontWeight = FontWeight.SemiBold)
                                     Text("مهمة محذوفة", style = MaterialTheme.typography.labelSmall)
@@ -107,8 +107,8 @@ fun GlobalSearchAndTrashSheet(
                         }
                     }
                     items(trashedNotes, key = { "n_${it.id}" }) { n ->
-                        Card(shape = RoundedCornerShape(14.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(n.title, fontWeight = FontWeight.SemiBold)
                                     Text("ملاحظة محذوفة", style = MaterialTheme.typography.labelSmall)

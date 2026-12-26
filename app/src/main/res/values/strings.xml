@@ -21,9 +21,12 @@
     <string name="nav_habits">Habits</string>
     <string name="nav_worship">Worship</string>
     <string name="nav_notebook">Notebook</string>
-    <string name="nav_roadmaps">Roadmaps</string>
+    <string name="nav_roadmaps">Goals</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_more">More</string>
+    <string name="nav_sections_title">Wateera Sections</string>
+    <string name="nav_roadmaps_learning">Goals &amp; Learning</string>
+    <string name="nav_feature_studio_settings">Feature Studio &amp; Settings</string>
 
     <string name="greeting_morning">Good morning %1$s, ready for a calm day</string>
     <string name="greeting_afternoon">Good afternoon %1$s, keep a steady pace</string>
