@@ -1,5 +1,12 @@
 package com.wateera.app.ui.plans
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +60,7 @@ import com.wateera.app.core.prayer.DailyPrayerTimes
 import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import com.wateera.app.ui.PomodoroState
 import com.wateera.app.ui.components.WateeraCard
+import com.wateera.app.ui.components.WateeraTopTabBar
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -91,24 +97,27 @@ fun PlansScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        PrimaryTabRow(
-            selectedTabIndex = safeTab,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            subTabs.forEachIndexed { idx, label ->
-                Tab(
-                    selected = safeTab == idx,
-                    onClick = { selectedTab = idx },
-                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
-                )
-            }
-        }
+        WateeraTopTabBar(
+            tabs = subTabs,
+            selectedIndex = safeTab,
+            onSelectTab = { selectedTab = it }
+        )
 
-        when (subTabs[safeTab]) {
-            "الخط الزمني" -> VisualTimelineTab(tasks, prayerTimes, todayEpochDay, onReplan, onToggleTask)
-            "الأسبوع" -> WeeklyGridTab(tasks, todayEpochDay)
-            "الأولويات" -> EisenhowerMatrixTab(tasks, onToggleTask)
-            "بومودورو" -> PomodoroFocusTab(pomodoro, onTogglePomodoro, onResetPomodoro, onAddFiveMinutes, onAmbientTrack, onAmbientVolume)
+        AnimatedContent(
+            targetState = safeTab,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+            },
+            label = "plansTab"
+        ) { activeTab ->
+            when (subTabs[activeTab]) {
+                "الخط الزمني" -> VisualTimelineTab(tasks, prayerTimes, todayEpochDay, onReplan, onToggleTask)
+                "الأسبوع" -> WeeklyGridTab(tasks, todayEpochDay)
+                "الأولويات" -> EisenhowerMatrixTab(tasks, onToggleTask)
+                "بومودورو" -> PomodoroFocusTab(pomodoro, onTogglePomodoro, onResetPomodoro, onAddFiveMinutes, onAmbientTrack, onAmbientVolume)
+            }
         }
     }
 }

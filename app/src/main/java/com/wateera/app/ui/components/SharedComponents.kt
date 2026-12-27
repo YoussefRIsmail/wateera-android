@@ -101,11 +101,103 @@ fun WateeraCard(
             contentColor = resolvedContent
         ),
         border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            width = 1.4.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.55f else 0.40f)
         ),
         content = content
     )
+}
+
+/**
+ * Crisp, bold-bordered segmented top tab bar shared across Settings, Plans, and Worship.
+ * Provides strong visual sharpness, high-contrast active state, and smooth animated transitions.
+ */
+@Composable
+fun WateeraTopTabBar(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = LocalIsDarkTheme.current
+    val haptic = LocalHapticFeedback.current
+    val barShape = RoundedCornerShape(16.dp)
+    val itemShape = RoundedCornerShape(12.dp)
+    val barBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.65f else 0.50f)
+    val barContainerColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = barShape,
+        color = barContainerColor,
+        border = BorderStroke(width = 1.6.dp, color = barBorderColor),
+        tonalElevation = if (isDark) 2.dp else 0.dp,
+        shadowElevation = if (isDark) 0.dp else 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { idx, label ->
+                val selected = idx == selectedIndex
+                val bgColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    label = "tabBg"
+                )
+                val borderColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Transparent
+                    },
+                    label = "tabBorder"
+                )
+                val textColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    label = "tabText"
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(itemShape)
+                        .background(bgColor)
+                        .border(width = 1.2.dp, color = borderColor, shape = itemShape)
+                        .clickable {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(idx)
+                            }
+                        }
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = textColor,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

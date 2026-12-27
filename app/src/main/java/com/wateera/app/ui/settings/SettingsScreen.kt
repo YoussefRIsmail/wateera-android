@@ -8,6 +8,13 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,10 +55,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -92,6 +97,7 @@ import com.wateera.app.core.updater.GitHubUpdateChecker
 import com.wateera.app.core.updater.UpdateCheckResult
 import com.wateera.app.ui.WateeraViewModel
 import com.wateera.app.ui.components.WateeraCard
+import com.wateera.app.ui.components.WateeraTopTabBar
 import kotlinx.coroutines.launch
 import net.openid.appauth.AuthorizationService
 
@@ -180,24 +186,26 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        PrimaryTabRow(
-            selectedTabIndex = section,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            tabLabels.forEachIndexed { idx, label ->
-                Tab(
-                    selected = section == idx,
-                    onClick = { section = idx },
-                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
-                )
-            }
-        }
+        WateeraTopTabBar(
+            tabs = tabLabels,
+            selectedIndex = section,
+            onSelectTab = { section = it }
+        )
 
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+            },
+            label = "settingsTab"
+        ) { activeSection ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            when (section) {
+            when (activeSection) {
                 0 -> { // Feature Studio
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
@@ -659,6 +667,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
     }
 }

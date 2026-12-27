@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
@@ -143,11 +144,12 @@ fun DeveloperBroadcastCard(
                         DeveloperPushManager.showBigTextNotification(context, title, body, actionLabel, actionUrl)
                         onNotify("تم إرسال معاينة محلية على جهازك ✓")
                     },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                 ) {
-                    Icon(Icons.Default.NotificationsActive, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("معاينة محلية")
+                    Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("معاينة محلية", maxLines = 1, softWrap = false)
                 }
                 Button(
                     enabled = !sending && title.isNotBlank() && body.isNotBlank() && (targetAll || selectedEmails.isNotEmpty()),

@@ -5,6 +5,13 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,9 +46,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -73,6 +78,7 @@ import com.wateera.app.core.prayer.PrayerEngine
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.theme.LocalWateeraSemanticColors
 import com.wateera.app.ui.components.WateeraCard
+import com.wateera.app.ui.components.WateeraTopTabBar
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
@@ -112,23 +118,26 @@ fun WorshipScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        PrimaryTabRow(
-            selectedTabIndex = safeTab,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            subTabs.forEachIndexed { idx, label ->
-                Tab(
-                    selected = safeTab == idx,
-                    onClick = { selectedTab = idx },
-                    text = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
-                )
-            }
-        }
+        WateeraTopTabBar(
+            tabs = subTabs,
+            selectedIndex = safeTab,
+            onSelectTab = { selectedTab = it }
+        )
 
-        when (subTabs[safeTab]) {
-            "المواقيت والقبلة" -> PrayerAndQiblaTab(prefs, prayerTimes, onSetRamadanMode)
-            "الصلوات والصيام" -> SalahAndQadaTab(prefs, worshipLog, onUpdateWorship, onSetExcusedPause, onSetQadaTotal)
-            "الأذكار والختمة" -> AthkarAndKhatmahTab(prefs, worshipLog, onUpdateWorship, onSetKhatmahDays)
+        AnimatedContent(
+            targetState = safeTab,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+            },
+            label = "worshipTab"
+        ) { activeTab ->
+            when (subTabs[activeTab]) {
+                "المواقيت والقبلة" -> PrayerAndQiblaTab(prefs, prayerTimes, onSetRamadanMode)
+                "الصلوات والصيام" -> SalahAndQadaTab(prefs, worshipLog, onUpdateWorship, onSetExcusedPause, onSetQadaTotal)
+                "الأذكار والختمة" -> AthkarAndKhatmahTab(prefs, worshipLog, onUpdateWorship, onSetKhatmahDays)
+            }
         }
     }
 }
