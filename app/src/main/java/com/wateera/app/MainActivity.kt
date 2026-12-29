@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,14 +88,11 @@ import com.wateera.app.ui.today.TodayScreen
 import com.wateera.app.ui.worship.WorshipScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-private enum class WateeraTab(@StringRes val labelRes: Int, val icon: ImageVector) {
-    TODAY(R.string.nav_today, Icons.Default.Today),
-    PLANS(R.string.nav_plans, Icons.Default.CalendarMonth),
-    HABITS(R.string.nav_habits, Icons.Default.CheckCircle),
-    WORSHIP(R.string.nav_worship, Icons.Default.Mosque),
-    NOTEBOOK(R.string.nav_notebook, Icons.Default.EditNote),
-    ROADMAPS(R.string.nav_roadmaps, Icons.Default.Flag),
-    SETTINGS(R.string.nav_settings, Icons.Default.Settings)
+private enum class WateeraTab(val labelAr: String, val icon: ImageVector) {
+    TODAY("النهاردة", Icons.Default.Today),
+    RHYTHM("الإيقاع", Icons.Default.Mosque),
+    GROWTH("النمو", Icons.Default.CalendarMonth),
+    STUDIO("الاستوديو", Icons.Default.Settings)
 }
 
 @AndroidEntryPoint
@@ -204,20 +203,21 @@ class MainActivity : AppCompatActivity() {
                 val enabledTabs = remember(flags) {
                     buildList {
                         add(WateeraTab.TODAY)
-                        if (flags.isEnabled(WateeraFeature.VISUAL_TIMELINE) ||
+                        add(WateeraTab.RHYTHM)
+                        val hasGrowth = flags.isEnabled(WateeraFeature.VISUAL_TIMELINE) ||
                             flags.isEnabled(WateeraFeature.WEEKLY_RECURRING_GRID) ||
-                            flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)
-                        ) add(WateeraTab.PLANS)
-                        if (flags.isEnabled(WateeraFeature.HABIT_TRACKER_HEATMAP)) add(WateeraTab.HABITS)
-                        if (flags.isEnabled(WateeraFeature.PRAYER_TIMES_QIBLA) ||
-                            flags.isEnabled(WateeraFeature.ATHKAR_AND_KHATMAH)
-                        ) add(WateeraTab.WORSHIP)
-                        if (flags.isEnabled(WateeraFeature.RICH_BLOCK_NOTEBOOK)) add(WateeraTab.NOTEBOOK)
+                            flags.isEnabled(WateeraFeature.EISENHOWER_MATRIX) ||
+                            flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT) ||
+                            flags.isEnabled(WateeraFeature.RICH_BLOCK_NOTEBOOK) ||
+                            flags.isEnabled(WateeraFeature.GOAL_ROADMAPS_KANBAN) ||
+                            flags.isEnabled(WateeraFeature.LEARNING_RESOURCES_HUB)
+                        if (hasGrowth) add(WateeraTab.GROWTH)
+                        add(WateeraTab.STUDIO) // Studio is always accessible
                     }
                 }
 
                 var activeTab by remember { mutableStateOf(WateeraTab.TODAY) }
-                var showMoreSheet by remember { mutableStateOf(false) }
+                if (activeTab !in enabledTabs) activeTab = WateeraTab.TODAY
                 var showQuickAdd by remember { mutableStateOf(false) }
                 var showVoiceRamble by remember { mutableStateOf(false) }
                 var showSearchSheet by remember { mutableStateOf(false) }
@@ -225,61 +225,25 @@ class MainActivity : AppCompatActivity() {
                     viewModel.computeTodayPrayers(prefs)
                 }
 
-                val navItemColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                val floatingItems = remember(enabledTabs) {
+                    enabledTabs.map { tab ->
+                        com.wateera.app.ui.components.WateeraFloatingNavItem(
+                            id = tab.name,
+                            label = tab.labelAr,
+                            icon = tab.icon
+                        )
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    snackbarHost = {
-                        SnackbarHost(snackbarHostState) { data ->
-                            androidx.compose.material3.Snackbar(
-                                snackbarData = data,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                actionColor = MaterialTheme.colorScheme.primary,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-                            )
-                        }
-                    },
-                    floatingActionButton = {
-                        if (activeTab in listOf(WateeraTab.TODAY, WateeraTab.PLANS)) {
-                            FloatingActionButton(onClick = { showQuickAdd = true }) {
-                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.shortcut_add_task))
-                            }
-                        }
-                    },
-                    bottomBar = {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ) {
-                            enabledTabs.take(4).forEach { tab ->
-                                val tabLabel = stringResource(tab.labelRes)
-                                NavigationBarItem(
-                                    selected = activeTab == tab,
-                                    onClick = { activeTab = tab },
-                                    icon = { Icon(tab.icon, contentDescription = tabLabel) },
-                                    label = { Text(tabLabel, maxLines = 1) },
-                                    colors = navItemColors
-                                )
-                            }
-                            val moreLabel = stringResource(R.string.nav_more)
-                            NavigationBarItem(
-                                selected = activeTab in listOf(WateeraTab.ROADMAPS, WateeraTab.SETTINGS) || showMoreSheet,
-                                onClick = { showMoreSheet = true },
-                                icon = { Icon(Icons.Default.MoreHoriz, contentDescription = moreLabel) },
-                                label = { Text(moreLabel, maxLines = 1) },
-                                colors = navItemColors
-                            )
-                        }
-                    }
+                    containerColor = MaterialTheme.colorScheme.background
                 ) { innerPadding ->
-                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = innerPadding.calculateTopPadding())
+                    ) {
                         AnimatedContent(targetState = activeTab, label = "tab_content") { tab ->
                             when (tab) {
                                 WateeraTab.TODAY -> TodayScreen(
@@ -295,25 +259,14 @@ class MainActivity : AppCompatActivity() {
                                     onOpenSearch = { showSearchSheet = true },
                                     onRollToTomorrow = { viewModel.rollIncompleteToTomorrow() },
                                     onSaveReflection = { note -> viewModel.updateWorship { w -> w.copy(muhasabahNote = note) } },
-                                    onReplan = { viewModel.replanRemaining() }
-                                )
-                                WateeraTab.PLANS -> PlansScreen(
-                                    flags = flags,
-                                    tasks = tasks,
-                                    prayerTimes = prayerTimes,
-                                    todayEpochDay = viewModel.todayEpochDay,
-                                    pomodoro = pomodoro,
                                     onReplan = { viewModel.replanRemaining() },
-                                    onToggleTask = { viewModel.toggleTaskComplete(it) },
-                                    onTogglePomodoro = { viewModel.togglePomodoro() },
-                                    onResetPomodoro = { m, b -> viewModel.resetPomodoro(m, b) },
-                                    onAddFiveMinutes = { viewModel.addFiveMinutesPomodoro() },
-                                    onAmbientTrack = { viewModel.setAmbientTrack(it) },
-                                    onAmbientVolume = { viewModel.setAmbientVolume(it) }
+                                    prayerTimes = prayerTimes
                                 )
-                                WateeraTab.HABITS -> HabitsScreen(
+                                WateeraTab.RHYTHM -> com.wateera.app.ui.hubs.RhythmScreen(
                                     prefs = prefs,
                                     flags = flags,
+                                    prayerTimes = prayerTimes,
+                                    worshipLog = todayWorship,
                                     habits = habits,
                                     logs = habitLogs,
                                     countdowns = countdowns,
@@ -323,74 +276,96 @@ class MainActivity : AppCompatActivity() {
                                     onSaveHabit = { viewModel.saveHabit(it) },
                                     onDeleteHabit = { viewModel.deleteHabit(it) },
                                     onSaveCountdown = { viewModel.saveCountdown(it) },
-                                    onDeleteCountdown = { viewModel.deleteCountdown(it) }
-                                )
-                                WateeraTab.WORSHIP -> WorshipScreen(
-                                    prefs = prefs,
-                                    flags = flags,
-                                    prayerTimes = prayerTimes,
-                                    worshipLog = todayWorship,
+                                    onDeleteCountdown = { viewModel.deleteCountdown(it) },
                                     onUpdateWorship = { viewModel.updateWorship(it) },
                                     onSetExcusedPause = { viewModel.setExcusedPause(it) },
                                     onSetKhatmahDays = { viewModel.setKhatmahTargetDays(it) },
                                     onSetQadaTotal = { viewModel.setQadaFastingTotal(it) },
                                     onSetRamadanMode = { viewModel.setRamadanMode(it) }
                                 )
-                                WateeraTab.NOTEBOOK -> NotebookScreen(
+                                WateeraTab.GROWTH -> com.wateera.app.ui.hubs.GrowthScreen(
                                     flags = flags,
+                                    tasks = tasks,
+                                    prayerTimes = prayerTimes,
+                                    todayEpochDay = viewModel.todayEpochDay,
+                                    pomodoro = pomodoro,
                                     notes = notes,
-                                    parseBlocks = { viewModel.repository.parseBlocks(it) },
-                                    onSaveNote = { n, b -> viewModel.saveNote(n, b) },
-                                    onDeleteNote = { viewModel.deleteNote(it) },
-                                    onGetOrCreateDailyNote = { viewModel.getOrCreateDailyNote() },
-                                    onExportNote = { ctx, n, pdf -> viewModel.exportNoteAndShare(ctx, n, pdf) }
-                                )
-                                WateeraTab.ROADMAPS -> RoadmapsScreen(
                                     roadmaps = roadmaps,
                                     milestones = milestones,
                                     resources = resources,
+                                    parseBlocks = { viewModel.repository.parseBlocks(it) },
+                                    onReplan = { viewModel.replanRemaining() },
+                                    onToggleTask = { viewModel.toggleTaskComplete(it) },
+                                    onTogglePomodoro = { viewModel.togglePomodoro() },
+                                    onResetPomodoro = { m, b -> viewModel.resetPomodoro(m, b) },
+                                    onAddFiveMinutes = { viewModel.addFiveMinutesPomodoro() },
+                                    onAmbientTrack = { viewModel.setAmbientTrack(it) },
+                                    onAmbientVolume = { viewModel.setAmbientVolume(it) },
+                                    onSaveNote = { n, b -> viewModel.saveNote(n, b) },
+                                    onDeleteNote = { viewModel.deleteNote(it) },
+                                    onGetOrCreateDailyNote = { viewModel.getOrCreateDailyNote() },
+                                    onExportNote = { ctx, n, pdf -> viewModel.exportNoteAndShare(ctx, n, pdf) },
                                     onSaveRoadmap = { viewModel.saveRoadmap(it) },
                                     onDeleteRoadmap = { viewModel.deleteRoadmap(it) },
                                     onSaveMilestone = { viewModel.saveMilestone(it) },
                                     onSaveResource = { viewModel.saveResource(it) },
                                     onDeleteResource = { viewModel.deleteResource(it) }
                                 )
-                                WateeraTab.SETTINGS -> SettingsScreen(
+                                WateeraTab.STUDIO -> SettingsScreen(
                                     viewModel = viewModel,
                                     prefs = prefs,
                                     flags = flags
                                 )
                             }
                         }
-                    }
-                }
 
-                if (showMoreSheet) {
-                    ModalBottomSheet(onDismissRequest = { showMoreSheet = false }) {
-                        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.nav_sections_title), style = MaterialTheme.typography.titleLarge)
-                            if (enabledTabs.size > 4) {
-                                enabledTabs.drop(4).forEach { tab ->
-                                    TextButton(onClick = { activeTab = tab; showMoreSheet = false }) {
-                                        Icon(tab.icon, contentDescription = null)
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(stringResource(tab.labelRes))
-                                    }
-                                }
-                            }
-                            if (flags.isEnabled(WateeraFeature.GOAL_ROADMAPS_KANBAN) || flags.isEnabled(WateeraFeature.LEARNING_RESOURCES_HUB)) {
-                                TextButton(onClick = { activeTab = WateeraTab.ROADMAPS; showMoreSheet = false }) {
-                                    Icon(WateeraTab.ROADMAPS.icon, contentDescription = null)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(stringResource(R.string.nav_roadmaps_learning))
-                                }
-                            }
-                            TextButton(onClick = { activeTab = WateeraTab.SETTINGS; showMoreSheet = false }) {
-                                Icon(WateeraTab.SETTINGS.icon, contentDescription = null)
-                                Spacer(Modifier.width(12.dp))
-                                Text(stringResource(R.string.nav_feature_studio_settings))
+                        // Snackbar positioned cleanly above the floating navigation pill
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 86.dp)
+                        ) { data ->
+                            androidx.compose.material3.Snackbar(
+                                snackbarData = data,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                actionColor = MaterialTheme.colorScheme.primary,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                            )
+                        }
+
+                        // Quick-Add FAB floating neatly above the pill on Today & Growth
+                        if (activeTab == WateeraTab.TODAY || activeTab == WateeraTab.GROWTH) {
+                            FloatingActionButton(
+                                onClick = { showQuickAdd = true },
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .navigationBarsPadding()
+                                    .padding(end = 16.dp, bottom = 84.dp)
+                                    .size(56.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.shortcut_add_task))
                             }
                         }
+
+                        // 4-tab Expressive Floating Navigation Pill
+                        com.wateera.app.ui.components.WateeraFloatingNavBar(
+                            items = floatingItems,
+                            selectedId = activeTab.name,
+                            onSelect = { id ->
+                                activeTab = WateeraTab.entries.firstOrNull { it.name == id } ?: WateeraTab.TODAY
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
                     }
                 }
 

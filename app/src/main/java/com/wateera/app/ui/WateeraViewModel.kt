@@ -429,6 +429,15 @@ class WateeraViewModel @Inject constructor(
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setDynamicColor(enabled) }
     fun setFontFamily(font: WateeraFont) = viewModelScope.launch { preferencesRepository.setFontFamily(font) }
     fun setFontScaleStep(step: Int) = viewModelScope.launch { preferencesRepository.setFontScaleStep(step) }
+    fun setArabicFontPreset(preset: com.wateera.app.core.theme.ArabicFontPreset) =
+        viewModelScope.launch { preferencesRepository.setArabicFontPreset(preset) }
+    fun setEnglishFontPreset(preset: com.wateera.app.core.theme.EnglishFontPreset) =
+        viewModelScope.launch { preferencesRepository.setEnglishFontPreset(preset) }
+    fun setFontScalePercent(scale: Float) =
+        viewModelScope.launch { preferencesRepository.setFontScalePercent(scale) }
+    fun reopenOnboarding() = viewModelScope.launch {
+        preferencesRepository.resetOnboarding()
+    }
     fun setExpressiveMotion(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setExpressiveMotion(enabled) }
     fun setGroupByPrayer(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setGroupByPrayer(enabled) }
     fun setDailyCapacity(minutes: Int) = viewModelScope.launch { preferencesRepository.setDailyCapacity(minutes) }

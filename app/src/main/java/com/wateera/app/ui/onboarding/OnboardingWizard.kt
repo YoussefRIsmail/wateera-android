@@ -287,7 +287,7 @@ private fun StepThemeStudio(
                 )
             }
         }
-        Text("الألوان (16 ستايل)", style = MaterialTheme.typography.titleMedium)
+        Text("الهويات اللونية (3 ثيمات حيوية)", style = MaterialTheme.typography.titleMedium)
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 4.dp)

@@ -311,7 +311,7 @@ private fun NoteBlockEditor(
                                     onValueChange = { blocks[idx] = block.copy(content = it) },
                                     modifier = Modifier.fillMaxWidth(),
                                     textStyle = if (block.type == NoteBlockType.CODE) {
-                                        MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+                                        MaterialTheme.typography.bodyMedium.copy(fontFamily = com.wateera.app.core.theme.WateeraFonts.CodeMonoFamily)
                                     } else if (block.type in listOf(NoteBlockType.HEADING_1, NoteBlockType.HEADING_2)) {
                                         MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                                     } else {

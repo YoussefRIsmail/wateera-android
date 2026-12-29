@@ -1,0 +1,143 @@
+package com.wateera.app.ui.hubs
+
+import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.wateera.app.core.audio.AmbientTrack
+import com.wateera.app.core.database.LearningResourceEntity
+import com.wateera.app.core.database.MilestoneEntity
+import com.wateera.app.core.database.NoteBlock
+import com.wateera.app.core.database.NoteEntity
+import com.wateera.app.core.database.RoadmapEntity
+import com.wateera.app.core.database.TaskEntity
+import com.wateera.app.core.feature.FeatureFlags
+import com.wateera.app.core.feature.WateeraFeature
+import com.wateera.app.core.prayer.DailyPrayerTimes
+import com.wateera.app.ui.PomodoroState
+import com.wateera.app.ui.components.WateeraTopTabBar
+import com.wateera.app.ui.notebook.NotebookScreen
+import com.wateera.app.ui.plans.PlansScreen
+import com.wateera.app.ui.roadmaps.RoadmapsScreen
+
+/**
+ * V3 Growth Hub (`النمو`): unifies Plans/Focus Timer, Smart Notebook, and Roadmaps/Goals.
+ */
+@Composable
+fun GrowthScreen(
+    flags: FeatureFlags,
+    tasks: List<TaskEntity>,
+    prayerTimes: DailyPrayerTimes,
+    todayEpochDay: Long,
+    pomodoro: PomodoroState,
+    notes: List<NoteEntity>,
+    roadmaps: List<RoadmapEntity>,
+    milestones: List<MilestoneEntity>,
+    resources: List<LearningResourceEntity>,
+    parseBlocks: (String) -> List<NoteBlock>,
+    onReplan: () -> Unit,
+    onToggleTask: (TaskEntity) -> Unit,
+    onTogglePomodoro: () -> Unit,
+    onResetPomodoro: (Int, Boolean) -> Unit,
+    onAddFiveMinutes: () -> Unit,
+    onAmbientTrack: (AmbientTrack) -> Unit,
+    onAmbientVolume: (Float) -> Unit,
+    onSaveNote: (NoteEntity, List<NoteBlock>) -> Unit,
+    onDeleteNote: (String) -> Unit,
+    onGetOrCreateDailyNote: suspend () -> NoteEntity,
+    onExportNote: (Context, NoteEntity, Boolean) -> Unit,
+    onSaveRoadmap: (RoadmapEntity) -> Unit,
+    onDeleteRoadmap: (String) -> Unit,
+    onSaveMilestone: (MilestoneEntity) -> Unit,
+    onSaveResource: (LearningResourceEntity) -> Unit,
+    onDeleteResource: (String) -> Unit
+) {
+    val subTabs = buildList {
+        if (flags.isEnabled(WateeraFeature.VISUAL_TIMELINE) ||
+            flags.isEnabled(WateeraFeature.WEEKLY_RECURRING_GRID) ||
+            flags.isEnabled(WateeraFeature.EISENHOWER_MATRIX) ||
+            flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)
+        ) add("الخطط")
+        if (flags.isEnabled(WateeraFeature.RICH_BLOCK_NOTEBOOK)) add("الدفتر")
+        if (flags.isEnabled(WateeraFeature.GOAL_ROADMAPS_KANBAN) ||
+            flags.isEnabled(WateeraFeature.LEARNING_RESOURCES_HUB)
+        ) add("الأهداف")
+    }.ifEmpty { listOf("الخطط") }
+
+    var selectedIndex by remember { mutableIntStateOf(0) }
+    val safeIndex = selectedIndex.coerceIn(0, subTabs.lastIndex)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        if (subTabs.size > 1) {
+            WateeraTopTabBar(
+                tabs = subTabs,
+                selectedIndex = safeIndex,
+                onSelectTab = { selectedIndex = it }
+            )
+        }
+
+        AnimatedContent(
+            targetState = safeIndex,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (fadeIn(tween(180)) + slideInHorizontally(tween(200)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
+                    (fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { w -> if (forward) w / 8 else -w / 8 })
+            },
+            label = "growthHubTab"
+        ) { activeIdx ->
+            when (subTabs[activeIdx]) {
+                "الخطط" -> PlansScreen(
+                    flags = flags,
+                    tasks = tasks,
+                    prayerTimes = prayerTimes,
+                    todayEpochDay = todayEpochDay,
+                    pomodoro = pomodoro,
+                    onReplan = onReplan,
+                    onToggleTask = onToggleTask,
+                    onTogglePomodoro = onTogglePomodoro,
+                    onResetPomodoro = onResetPomodoro,
+                    onAddFiveMinutes = onAddFiveMinutes,
+                    onAmbientTrack = onAmbientTrack,
+                    onAmbientVolume = onAmbientVolume
+                )
+                "الدفتر" -> NotebookScreen(
+                    flags = flags,
+                    notes = notes,
+                    parseBlocks = parseBlocks,
+                    onSaveNote = onSaveNote,
+                    onDeleteNote = onDeleteNote,
+                    onGetOrCreateDailyNote = onGetOrCreateDailyNote,
+                    onExportNote = onExportNote
+                )
+                else -> RoadmapsScreen(
+                    roadmaps = roadmaps,
+                    milestones = milestones,
+                    resources = resources,
+                    onSaveRoadmap = onSaveRoadmap,
+                    onDeleteRoadmap = onDeleteRoadmap,
+                    onSaveMilestone = onSaveMilestone,
+                    onSaveResource = onSaveResource,
+                    onDeleteResource = onDeleteResource
+                )
+            }
+        }
+    }
+}

@@ -73,7 +73,8 @@ fun TodayScreen(
     onOpenSearch: () -> Unit,
     onRollToTomorrow: () -> Unit,
     onSaveReflection: (String) -> Unit,
-    onReplan: () -> Unit
+    onReplan: () -> Unit,
+    prayerTimes: com.wateera.app.core.prayer.DailyPrayerTimes? = null
 ) {
     val gentleMode = LocalGentleMode.current
     val semantics = LocalWateeraSemanticColors.current
@@ -152,57 +153,107 @@ fun TodayScreen(
             }
         }
 
-        // Progress card
+        // Expressive V3 Hero Card (Next Prayer Countdown + Animated Completion Ring)
         item(key = "progress") {
-            WateeraCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.tertiary
+                )
+            )
+            val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
+            val nextPrayerInfo = prayerTimes?.nextPrayer(nowMin)
+            val minutesLeft = nextPrayerInfo?.let { (it.third - nowMin).coerceAtLeast(0) } ?: 0
+            val hoursLeft = minutesLeft / 60
+            val minsRem = minutesLeft % 60
+            val countdownLabel = if (hoursLeft > 0) "${hoursLeft}س ${minsRem}د" else "${minsRem}د"
+            val pct = (progress * 100).toInt()
+
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = com.wateera.app.core.theme.WateeraDesignTokens.HeroCardShape,
+                shadowElevation = 6.dp
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(heroBrush)
+                        .padding(18.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            if (todayTasks.isNotEmpty() && completedCount == todayTasks.size) {
-                                "الله ينوّر! قفّلت يومك على التمام"
-                            } else {
-                                "إنجاز النهاردة: $completedCount من ${todayTasks.size}"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        if (!gentleMode) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                "${(progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
+                                if (todayTasks.isNotEmpty() && completedCount == todayTasks.size) {
+                                    "الله ينوّر! قفّلت يومك على التمام"
+                                } else {
+                                    "إنجاز النهاردة: $completedCount من ${todayTasks.size}"
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            if (nextPrayerInfo != null) {
+                                Text(
+                                    "الصلاة القادمة: ${nextPrayerInfo.first} • بعد $countdownLabel",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f)
+                                )
+                            }
+                            Text(
+                                "${prefs.cityName}  •  المستوى ${prefs.level} (${prefs.xpPoints} XP)",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.80f)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier.size(64.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxSize(),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f),
+                                strokeWidth = 6.dp
+                            )
+                            Text(
+                                "$pct%",
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth()
+                }
+            }
+        }
+
+        if (overbooked) {
+            item(key = "overbooked_banner") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(semantics.warningContainer)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "اليوم مزحوم شوية ($totalPlannedMin د)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = semantics.onWarningContainer
                     )
-                    if (overbooked) {
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(semantics.warningContainer)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "اليوم مزحوم شوية ($totalPlannedMin د)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = semantics.onWarningContainer
-                            )
-                            TextButton(onClick = onReplan) {
-                                Text("رتّب اللي فاضل", color = semantics.onWarningContainer)
-                            }
-                        }
+                    TextButton(onClick = onReplan) {
+                        Text("رتّب اللي فاضل", color = semantics.onWarningContainer)
                     }
                 }
             }

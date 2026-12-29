@@ -206,7 +206,7 @@ fun SettingsScreen(
             label = "settingsTab"
         ) { activeSection ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (activeSection) {
@@ -260,9 +260,18 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    item {
+                        OutlinedButton(
+                            onClick = { viewModel.reopenOnboarding() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("إعادة معالج الترحيب")
+                        }
+                    }
                 }
 
-                1 -> { // Theme Studio (symmetrical 2-column responsive grid)
+                1 -> { // V3 Theme & Bilingual Typography Studio
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -270,53 +279,42 @@ fun SettingsScreen(
                                     Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("استوديو المظهر", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("16 سمة متكاملة • فاتح وداكن وAMOLED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("المظهر والهوية والخطوط", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("3 هويات حيوية • داكن هادئ وأوبسيديان بدون أسود عاتم", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     ThemeMode.entries.forEach { mode ->
-                                        FilterChip(selected = prefs.themeMode == mode, onClick = { viewModel.setThemeMode(mode) }, label = { Text(mode.labelAr) })
-                                    }
-                                }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("ألوان Material You الديناميكية")
-                                    Switch(checked = prefs.dynamicColorEnabled, onCheckedChange = { viewModel.setDynamicColor(it) })
-                                }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("حركة Expressive ناعمة")
-                                    Switch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
-                                }
-                                Text("الخط العربي المدمج", style = MaterialTheme.typography.labelLarge)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    WateeraFont.entries.forEach { f ->
                                         FilterChip(
-                                            selected = prefs.fontFamily == f,
-                                            onClick = { viewModel.setFontFamily(f) },
-                                            label = { Text(f.label.substringBefore(" "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                            modifier = Modifier.weight(1f)
+                                            selected = prefs.themeMode == mode,
+                                            onClick = { viewModel.setThemeMode(mode) },
+                                            label = { Text(mode.labelAr, maxLines = 1, softWrap = false) }
                                         )
                                     }
                                 }
-                                Text("حجم الخط: ${listOf("صغير", "عادي", "كبير", "أكبر")[prefs.fontScaleStep.coerceIn(0, 3)]}")
-                                Slider(value = prefs.fontScaleStep.toFloat(), onValueChange = { viewModel.setFontScaleStep(it.toInt()) }, valueRange = 0f..3f, steps = 2)
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("ألوان Material You الديناميكية", style = MaterialTheme.typography.bodySmall)
+                                    Switch(checked = prefs.dynamicColorEnabled, onCheckedChange = { viewModel.setDynamicColor(it) })
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("حركة Expressive ناعمة", style = MaterialTheme.typography.bodySmall)
+                                    Switch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
+                                }
                             }
                         }
                     }
 
-                    // Symmetrical 2-column responsive Theme Studio grid
-                    items(ThemePresets.all.chunked(2)) { pair ->
+                    // 3 Vibrant V3 Theme Swatch Cards
+                    item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            pair.forEach { theme ->
+                            ThemePresets.all.forEach { theme ->
                                 val selected = theme.id == prefs.themePresetId
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -324,25 +322,134 @@ fun SettingsScreen(
                                         .weight(1f)
                                         .clip(RoundedCornerShape(20.dp))
                                         .border(
-                                            if (selected) 2.dp else 1.dp,
-                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                            if (selected) 2.dp else 1.2.dp,
+                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                                             RoundedCornerShape(20.dp)
                                         )
                                         .background(MaterialTheme.colorScheme.surface)
                                         .clickable { viewModel.setThemePreset(theme.id) }
-                                        .padding(vertical = 16.dp, horizontal = 12.dp)
+                                        .padding(vertical = 14.dp, horizontal = 8.dp)
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.primary))
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.secondary))
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.tertiary))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.size(18.dp).clip(CircleShape).background(theme.primary))
+                                        Box(Modifier.size(18.dp).clip(CircleShape).background(theme.secondary))
+                                        Box(Modifier.size(18.dp).clip(CircleShape).background(theme.tertiary))
                                     }
                                     Spacer(Modifier.height(8.dp))
-                                    Text(theme.nameAr, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(theme.nameEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                    Text(theme.nameAr, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(theme.nameEn, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+
+                    // Live Bilingual Font Preview + 6 Arabic + 6 English Pickers + Slider
+                    item {
+                        val previewArFamily = com.wateera.app.core.theme.WateeraFonts.fontFamily(prefs.arabicFontPreset)
+                        val previewEnFamily = com.wateera.app.core.theme.WateeraFonts.fontFamily(prefs.englishFontPreset)
+                        val scalePct = (prefs.fontScalePercent.coerceIn(0.85f, 1.25f) * 100).toInt()
+
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("معاينة حية للخطوط", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        "وَتيرة • يومك هادي ومنظم",
+                                        fontFamily = previewArFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        "خطوات صغيرة ثابتة كل يوم بتصنع فرق كبير في حياتك.",
+                                        fontFamily = previewArFamily,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Steady progress every day",
+                                            fontFamily = previewEnFamily,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            "05:06 PM",
+                                            fontFamily = previewEnFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+
+                                Text("الخط العربي (6 خطوط مدمجة أوفلاين)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    com.wateera.app.core.theme.ArabicFontPreset.entries.forEach { preset ->
+                                        val isSelected = prefs.arabicFontPreset == preset
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setArabicFontPreset(preset) },
+                                            label = {
+                                                Text(
+                                                    preset.labelAr.replace(" Sans Arabic", ""),
+                                                    fontFamily = com.wateera.app.core.theme.WateeraFonts.fontFamily(preset),
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+
+                                Text("الخط الإنجليزي (6 خطوط مدمجة أوفلاين)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    com.wateera.app.core.theme.EnglishFontPreset.entries.forEach { preset ->
+                                        val isSelected = prefs.englishFontPreset == preset
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setEnglishFontPreset(preset) },
+                                            label = {
+                                                Text(
+                                                    preset.label,
+                                                    fontFamily = com.wateera.app.core.theme.WateeraFonts.fontFamily(preset),
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    "حجم النص: $scalePct%",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                                )
+                                Slider(
+                                    value = prefs.fontScalePercent.coerceIn(0.85f, 1.25f),
+                                    onValueChange = { viewModel.setFontScalePercent(it) },
+                                    valueRange = 0.85f..1.25f
+                                )
+                            }
                         }
                     }
                 }

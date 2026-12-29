@@ -200,6 +200,106 @@ fun WateeraTopTabBar(
     }
 }
 
+/**
+ * Navigation item descriptor for the V3 floating 4-tab bottom pill.
+ */
+data class WateeraFloatingNavItem(
+    val id: String,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
+
+/**
+ * V3 Material 3 Expressive floating bottom navigation pill (64.dp tall, 32.dp radius, 48x48dp touch targets).
+ * Never uses Modifier.blur over scrolling content for rock-solid 120Hz performance.
+ */
+@Composable
+fun WateeraFloatingNavBar(
+    items: List<WateeraFloatingNavItem>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val pillShape = com.wateera.app.core.theme.WateeraDesignTokens.FloatingPillShape
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        shape = pillShape,
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 8.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { item ->
+                val selected = item.id == selectedId
+                val indicatorBg by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    label = "pillIndicatorBg"
+                )
+                val contentTint by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "pillContentTint"
+                )
+                val labelColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "pillLabelColor"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(item.id)
+                            }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(30.dp)
+                            .clip(CircleShape)
+                            .background(indicatorBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = contentTint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Text(
+                        text = item.label,
+                        color = labelColor,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun WateeraTaskCard(
     task: TaskEntity,

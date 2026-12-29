@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.wateera.app.core.preferences.AppLocaleMode
 import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
 
@@ -91,35 +92,36 @@ fun WateeraTheme(
     val useDark = when (prefs.themeMode) {
         ThemeMode.SYSTEM -> systemDark
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.AMOLED -> true
+        ThemeMode.SOFT_DARK -> true
+        ThemeMode.SOFT_OBSIDIAN -> true
     }
-    val useAmoled = prefs.themeMode == ThemeMode.AMOLED
+    val useObsidian = prefs.themeMode == ThemeMode.SOFT_OBSIDIAN
     val preset = ThemePresets.byId(prefs.themePresetId)
 
     val colorScheme = when {
         prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val base = if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            if (useAmoled) {
+            if (useObsidian) {
+                val obs = preset.softObsidian
                 base.copy(
-                    background = Color.Black,
-                    surface = Color.Black,
-                    surfaceContainerLowest = Color.Black,
-                    surfaceContainerLow = Color(0xFF0A0A0A),
-                    surfaceContainer = Color(0xFF101010),
-                    surfaceContainerHigh = Color(0xFF161616),
-                    surfaceContainerHighest = Color(0xFF1E1E1E)
+                    background = obs.bg,
+                    surface = obs.surface,
+                    surfaceContainerLowest = obs.bg,
+                    surfaceContainerLow = obs.surface,
+                    surfaceContainer = obs.surfaceContainer,
+                    surfaceContainerHigh = obs.surfaceContainerHigh,
+                    surfaceContainerHighest = obs.surfaceContainerHigh
                 )
             } else {
                 base
             }
         }
-        else -> preset.toColorScheme(dark = useDark, amoled = useAmoled)
+        else -> preset.toColorScheme(dark = useDark, amoled = useObsidian)
     }
 
     val semanticColors = if (useDark) DarkSemanticColors else LightSemanticColors
 
-    // Keep system status bar & navigation bar icon contrast synced with Wateera's active theme
+    // Sync system status bar & navigation bar icon contrast with active theme
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -133,6 +135,8 @@ fun WateeraTheme(
         }
     }
 
+    val isEnglishLocale = prefs.localeMode == AppLocaleMode.ENGLISH
+
     CompositionLocalProvider(
         LocalIsDarkTheme provides useDark,
         LocalIsGlassTheme provides preset.isGlassStyle,
@@ -143,7 +147,12 @@ fun WateeraTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = WateeraShapes,
-            typography = wateeraTypography(prefs.fontFamily, prefs.fontScaleMultiplier),
+            typography = wateeraTypography(
+                arabicFont = prefs.arabicFontPreset,
+                englishFont = prefs.englishFontPreset,
+                isEnglish = isEnglishLocale,
+                scale = prefs.fontScaleMultiplier
+            ),
             content = content
         )
     }

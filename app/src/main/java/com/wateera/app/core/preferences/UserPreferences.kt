@@ -23,8 +23,18 @@ enum class AppLocaleMode(val tag: String, val label: String) {
 enum class ThemeMode(val labelAr: String, val labelEn: String) {
     SYSTEM("تلقائي", "Auto"),
     LIGHT("فاتح", "Light"),
-    DARK("داكن", "Dark"),
-    AMOLED("أسود AMOLED", "AMOLED")
+    SOFT_DARK("داكن هادئ", "Soft Dark"),
+    SOFT_OBSIDIAN("أوبسيديان داكن", "Soft Obsidian");
+
+    companion object {
+        fun fromStored(raw: String?): ThemeMode = when (raw) {
+            "LIGHT" -> LIGHT
+            "DARK", "SOFT_DARK" -> SOFT_DARK
+            "AMOLED", "SOFT_OBSIDIAN" -> SOFT_OBSIDIAN
+            "SYSTEM" -> SYSTEM
+            else -> SYSTEM
+        }
+    }
 }
 
 enum class WateeraFont(val label: String) {
@@ -52,11 +62,14 @@ data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val nickname: String = "بطل",
     val localeMode: AppLocaleMode = AppLocaleMode.EGYPTIAN,
-    val themePresetId: String = "wateera_classic",
+    val themePresetId: String = "nile_pulse",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
-    val fontFamily: WateeraFont = WateeraFont.CAIRO,
-    val fontScaleStep: Int = 1, // 0=small, 1=normal, 2=large, 3=xl
+    val fontFamily: WateeraFont = WateeraFont.IBM_PLEX,
+    val arabicFontPreset: com.wateera.app.core.theme.ArabicFontPreset = com.wateera.app.core.theme.ArabicFontPreset.IBM_PLEX_ARABIC,
+    val englishFontPreset: com.wateera.app.core.theme.EnglishFontPreset = com.wateera.app.core.theme.EnglishFontPreset.PLUS_JAKARTA_SANS,
+    val fontScaleStep: Int = 1, // legacy 0..3
+    val fontScalePercent: Float = 1.0f, // 0.85f..1.25f slider
     val expressiveMotion: Boolean = true,
     val groupByPrayerIntervals: Boolean = false,
     val dailyCapacityMinutes: Int = 360,
@@ -90,13 +103,7 @@ data class UserPreferences(
     val lastAnnouncementCheckAt: Long = 0L
 ) {
     val fontScaleMultiplier: Float
-        get() = when (fontScaleStep.coerceIn(0, 3)) {
-            0 -> 0.90f
-            1 -> 1.00f
-            2 -> 1.12f
-            3 -> 1.24f
-            else -> 1.00f
-        }
+        get() = fontScalePercent.coerceIn(0.85f, 1.25f)
 
     val level: Int
         get() = (xpPoints / 150) + 1
@@ -156,6 +163,9 @@ class PreferencesRepository @Inject constructor(
         val SEEN_ANNOUNCEMENTS = stringSetPreferencesKey("seen_announcement_ids")
         val ANNOUNCEMENTS_ETAG = stringPreferencesKey("announcements_etag")
         val LAST_ANNOUNCEMENT_CHECK = longPreferencesKey("last_announcement_check_at")
+        val ARABIC_FONT = stringPreferencesKey("arabic_font_preset")
+        val ENGLISH_FONT = stringPreferencesKey("english_font_preset")
+        val FONT_SCALE_FLOAT = androidx.datastore.preferences.core.floatPreferencesKey("font_scale_percent")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
@@ -163,11 +173,16 @@ class PreferencesRepository @Inject constructor(
             onboardingCompleted = p[Keys.ONBOARDING] ?: false,
             nickname = p[Keys.NICKNAME] ?: "بطل",
             localeMode = AppLocaleMode.entries.firstOrNull { it.name == p[Keys.LOCALE] } ?: AppLocaleMode.EGYPTIAN,
-            themePresetId = p[Keys.THEME_PRESET] ?: "wateera_classic",
-            themeMode = ThemeMode.entries.firstOrNull { it.name == p[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
+            themePresetId = p[Keys.THEME_PRESET] ?: "nile_pulse",
+            themeMode = ThemeMode.fromStored(p[Keys.THEME_MODE]),
             dynamicColorEnabled = p[Keys.DYNAMIC_COLOR] ?: false,
-            fontFamily = WateeraFont.entries.firstOrNull { it.name == p[Keys.FONT_FAMILY] } ?: WateeraFont.CAIRO,
+            fontFamily = WateeraFont.entries.firstOrNull { it.name == p[Keys.FONT_FAMILY] } ?: WateeraFont.IBM_PLEX,
+            arabicFontPreset = com.wateera.app.core.theme.ArabicFontPreset.entries.firstOrNull { it.name == p[Keys.ARABIC_FONT] }
+                ?: com.wateera.app.core.theme.ArabicFontPreset.IBM_PLEX_ARABIC,
+            englishFontPreset = com.wateera.app.core.theme.EnglishFontPreset.entries.firstOrNull { it.name == p[Keys.ENGLISH_FONT] }
+                ?: com.wateera.app.core.theme.EnglishFontPreset.PLUS_JAKARTA_SANS,
             fontScaleStep = p[Keys.FONT_SCALE] ?: 1,
+            fontScalePercent = p[Keys.FONT_SCALE_FLOAT] ?: 1.0f,
             expressiveMotion = p[Keys.EXPRESSIVE_MOTION] ?: true,
             groupByPrayerIntervals = p[Keys.GROUP_BY_PRAYER] ?: false,
             dailyCapacityMinutes = p[Keys.DAILY_CAPACITY] ?: 360,
@@ -208,6 +223,10 @@ class PreferencesRepository @Inject constructor(
             if (nickname.isNotBlank()) it[Keys.NICKNAME] = nickname.trim()
             it[Keys.LOCALE] = locale.name
         }
+    }
+
+    suspend fun resetOnboarding() {
+        dataStore.edit { it[Keys.ONBOARDING] = false }
     }
 
     suspend fun ensureDeviceId(): String {
@@ -251,6 +270,18 @@ class PreferencesRepository @Inject constructor(
 
     suspend fun setLastAnnouncementCheckAt(timestamp: Long) = dataStore.edit {
         it[Keys.LAST_ANNOUNCEMENT_CHECK] = timestamp
+    }
+
+    suspend fun setArabicFontPreset(preset: com.wateera.app.core.theme.ArabicFontPreset) = dataStore.edit {
+        it[Keys.ARABIC_FONT] = preset.name
+    }
+
+    suspend fun setEnglishFontPreset(preset: com.wateera.app.core.theme.EnglishFontPreset) = dataStore.edit {
+        it[Keys.ENGLISH_FONT] = preset.name
+    }
+
+    suspend fun setFontScalePercent(scale: Float) = dataStore.edit {
+        it[Keys.FONT_SCALE_FLOAT] = scale.coerceIn(0.85f, 1.25f)
     }
 
     suspend fun setNickname(name: String) = dataStore.edit { it[Keys.NICKNAME] = name.trim().ifEmpty { "بطل" } }
