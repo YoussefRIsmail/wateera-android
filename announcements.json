@@ -1,13 +1,12 @@
 {
   "announcements": [
     {
-      "id": "welcome-v2-2",
-      "title": "🌱 ساعدنا في نشر وتيرة",
-      "body": "إذا أعجبك تطبيق «وَتيرة» ووجدت فيه ما يساعدك على تنظيم يومك والتخطيط لمستقبلك، فسنسعد بمساعدتك لنا في نشره.\n\nيمكنك مشاركة تجربتك مع أصحابك، فربما يصل إلى شخص آخر يحتاج إليه.\n\nشكراً لكونك جزءاً من مجتمع وتيرة!",
-      "target": "all",
-      "actionLabel": "مشاركة التطبيق",
-      "actionUrl": "https://github.com/YoussefRIsmail/wateera-android/releases/latest",
-      "createdAt": "2026-12-29T16:00:00Z"
-    }
-  ]
+    "id": "msg-1798554819",
+    "title": "🌱 ساعدنا في نشر وتيرة",
+    "body": "لو وتيرة فرق في يومك، شاركه مع صحابك عشان الفايدة توصل لكل الناس.\n\nشكراً لدعمك المستمر!",
+    "target": "all",
+    "actionLabel": "مشاركة التطبيق",
+    "actionUrl": "https://github.com/YoussefRIsmail/wateera-android/releases/latest",
+    "createdAt": "2026-12-29T14:33:39.128708Z"
+    }  ]
 }
