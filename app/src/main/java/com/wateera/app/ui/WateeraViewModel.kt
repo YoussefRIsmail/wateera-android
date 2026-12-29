@@ -438,6 +438,30 @@ class WateeraViewModel @Inject constructor(
     fun reopenOnboarding() = viewModelScope.launch {
         preferencesRepository.resetOnboarding()
     }
+
+    fun applyTemplatePack(pack: com.wateera.app.core.templates.SmartTemplatePack) {
+        viewModelScope.launch {
+            val existingTaskTitles = tasks.value.map { it.title.trim().lowercase() }.toSet()
+            val existingHabitTitles = habits.value.map { it.title.trim().lowercase() }.toSet()
+            var added = 0
+            pack.tasks(todayEpochDay).forEach { task ->
+                if (task.title.trim().lowercase() !in existingTaskTitles) {
+                    repository.saveTask(task)
+                    added++
+                }
+            }
+            pack.habits().forEach { habit ->
+                if (habit.title.trim().lowercase() !in existingHabitTitles) {
+                    repository.saveHabit(habit)
+                    added++
+                }
+            }
+            notify(
+                if (added > 0) "تمت إضافة قالب «${pack.labelArEg}» ($added عنصر) ✓"
+                else "قالب «${pack.labelArEg}» مضاف بالفعل ✓"
+            )
+        }
+    }
     fun setExpressiveMotion(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setExpressiveMotion(enabled) }
     fun setGroupByPrayer(enabled: Boolean) = viewModelScope.launch { preferencesRepository.setGroupByPrayer(enabled) }
     fun setDailyCapacity(minutes: Int) = viewModelScope.launch { preferencesRepository.setDailyCapacity(minutes) }

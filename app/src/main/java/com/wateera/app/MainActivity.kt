@@ -88,11 +88,11 @@ import com.wateera.app.ui.today.TodayScreen
 import com.wateera.app.ui.worship.WorshipScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-private enum class WateeraTab(val labelAr: String, val icon: ImageVector) {
-    TODAY("النهاردة", Icons.Default.Today),
-    RHYTHM("الإيقاع", Icons.Default.Mosque),
-    GROWTH("النمو", Icons.Default.CalendarMonth),
-    STUDIO("الاستوديو", Icons.Default.Settings)
+private enum class WateeraTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    TODAY(R.string.nav_today, Icons.Default.Today),
+    RHYTHM(R.string.nav_rhythm, Icons.Default.Mosque),
+    GROWTH(R.string.nav_growth, Icons.Default.CalendarMonth),
+    STUDIO(R.string.nav_studio, Icons.Default.Settings)
 }
 
 @AndroidEntryPoint
@@ -225,14 +225,12 @@ class MainActivity : AppCompatActivity() {
                     viewModel.computeTodayPrayers(prefs)
                 }
 
-                val floatingItems = remember(enabledTabs) {
-                    enabledTabs.map { tab ->
-                        com.wateera.app.ui.components.WateeraFloatingNavItem(
-                            id = tab.name,
-                            label = tab.labelAr,
-                            icon = tab.icon
-                        )
-                    }
+                val floatingItems = enabledTabs.map { tab ->
+                    com.wateera.app.ui.components.WateeraFloatingNavItem(
+                        id = tab.name,
+                        label = stringResource(tab.labelRes),
+                        icon = tab.icon
+                    )
                 }
 
                 Scaffold(

@@ -17,6 +17,9 @@
     <string name="widget_countdown_desc">فاضل كام يوم على الحدث المهم أو ابدأ تركيز</string>
 
     <string name="nav_today">النهاردة</string>
+    <string name="nav_rhythm">الإيقاع</string>
+    <string name="nav_growth">النمو</string>
+    <string name="nav_studio">الاستوديو</string>
     <string name="nav_plans">الخطط</string>
     <string name="nav_habits">العادات</string>
     <string name="nav_worship">العبادة</string>
@@ -32,6 +35,9 @@
     <string name="greeting_afternoon">نهارك سعيد يا %1$s، كمّل على وتيرتك</string>
     <string name="greeting_evening">مساء الفل يا %1$s، قرّبنا نخلص اليوم</string>
     <string name="greeting_night">تصبح على خير يا %1$s، ريّح بالك</string>
+    <string name="today_progress_label">إنجاز النهاردة: %1$d من %2$d</string>
+    <string name="today_next_prayer">الصلاة الجاية: %1$s • بعد %2$s</string>
+    <string name="today_overbooked_chip">اليوم مزحوم شوية (%1$d د)</string>
     <string name="empty_today">مفيش وراك حاجة دلوقتي.. خدلك نفس وروق!</string>
     <string name="toast_task_completed">عاش يا بطل! شطبت مهمة</string>
     <string name="all_tasks_done">الله ينوّر! قفّلت يومك على التمام</string>
@@ -40,6 +46,36 @@
     <string name="streak_freeze_active">السلسلة في الأمان النهاردة — يوم راحة</string>
     <string name="feature_studio_title">مركز الميزات (شغّل اللي تحتاجه بس)</string>
     <string name="voice_ramble_cta">احكي اللي في دماغك وهرتبهولك</string>
+
+    <string name="studio_language_title">اللغة / Language</string>
+    <string name="studio_language_subtitle">تبديل فوري مع ظبط الاتجاه والخط أوتوماتيك</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">تلقائي (لغة الجهاز)</string>
+    <string name="studio_rerun_onboarding">إعادة معالج الترحيب</string>
+
+    <string name="template_pack_title">قوالب جاهزة بضغطة واحدة</string>
+    <string name="template_pack_subtitle">مهام وعادات متظبطة وجاهزة من غير تكرار</string>
+    <string name="template_student">طالب</string>
+    <string name="template_work">شغل وبرمجة</string>
+    <string name="template_worship">ورد وعبادة</string>
+    <string name="template_ramadan">رمضان</string>
+
+    <string name="audio_off">إيقاف</string>
+    <string name="audio_rain">مطر هادي</string>
+    <string name="audio_white">ضوضاء بيضاء</string>
+    <string name="audio_drone">هدوء عميق</string>
+
+    <string name="cloud_backup_title">نسخ احتياطي سحابي مشفّر (Google Drive)</string>
+    <string name="cloud_backup_subtitle">مجلد appDataFolder سري خاص بالتطبيق فقط ومش بيدخل ملفاتك</string>
+    <string name="cloud_backup_upload">ارفع على السحابة</string>
+    <string name="cloud_backup_restore">استرجاع من السحابة</string>
+
+    <string name="update_section_title">التحديثات التلقائية</string>
+    <string name="update_check_now">تحقق الآن</string>
+    <string name="auth_sign_in_google">تسجيل الدخول بجوجل</string>
+    <string name="auth_sign_out">تسجيل الخروج</string>
 
     <string name="notif_channel_tasks">تذكيرات المهام</string>
     <string name="notif_channel_prayers">مواقيت الصلاة والأذان</string>

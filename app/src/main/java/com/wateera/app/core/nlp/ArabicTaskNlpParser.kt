@@ -43,7 +43,7 @@ object ArabicTaskNlpParser {
     private val projectRegex = Regex("""#([\p{L}\p{N}_-]+)""")
     private val tagRegex = Regex("""@([\p{L}\p{N}_-]+)""")
     private val priorityRegex = Regex("""!([1-4])""")
-    private val durationRegex = Regex("""~(\d{1,3})\s*(د|دقيقة|دقايق|m|min|س|ساعة|h)?""", RegexOption.IGNORE_CASE)
+    private val durationRegex = Regex("""(?:~)?\b(\d{1,3})\s*(دقيقة|دقايق|د|min|mins|m|ساعة|ساعات|س|hr|hrs|h)\b""", RegexOption.IGNORE_CASE)
     private val timeRegex = Regex("""(?:الساعة\s*|at\s*)?(\d{1,2})(?::(\d{2}))?\s*(الصبح|صباحاً|صباحا|ص|بالليل|مساءً|مساءا|م|الظهر|العصر|am|pm)?""", RegexOption.IGNORE_CASE)
 
     fun parse(rawInput: String, today: LocalDate = LocalDate.now()): ParsedTaskDraft {
@@ -63,8 +63,15 @@ object ArabicTaskNlpParser {
         if (durMatch != null) {
             val value = durMatch.groupValues[1].toIntOrNull() ?: 30
             val unit = durMatch.groupValues[2].lowercase()
-            duration = if (unit in listOf("س", "ساعة", "h")) value * 60 else value
+            duration = if (unit in listOf("س", "ساعة", "ساعات", "h", "hr", "hrs")) value * 60 else value
             text = durationRegex.replace(text, "")
+        } else {
+            when {
+                "ساعتين" in text -> { duration = 120; text = text.replace("ساعتين", "") }
+                "نص ساعة" in text || "نصف ساعة" in text -> { duration = 30; text = text.replace("نص ساعة", "").replace("نصف ساعة", "") }
+                "ربع ساعة" in text -> { duration = 15; text = text.replace("ربع ساعة", "") }
+                "ساعة" in text && "الساعة" !in text -> { duration = 60; text = text.replace("ساعة", "") }
+            }
         }
 
         val lower = text.lowercase()

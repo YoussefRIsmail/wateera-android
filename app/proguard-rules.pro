@@ -36,3 +36,6 @@
 # Firebase Cloud Messaging (optional conditional activation)
 -keep class com.wateera.app.core.push.WateeraMessagingService { *; }
 -dontwarn com.google.firebase.**
+
+# Per-app locale storage (Android 8–12)
+-keep class androidx.appcompat.app.AppLocalesMetadataHolderService { *; }

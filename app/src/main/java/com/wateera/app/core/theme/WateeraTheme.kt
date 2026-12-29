@@ -136,8 +136,14 @@ fun WateeraTheme(
     }
 
     val isEnglishLocale = prefs.localeMode == AppLocaleMode.ENGLISH
+    val layoutDirection = if (isEnglishLocale) {
+        androidx.compose.ui.unit.LayoutDirection.Ltr
+    } else {
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    }
 
     CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection,
         LocalIsDarkTheme provides useDark,
         LocalIsGlassTheme provides preset.isGlassStyle,
         LocalGentleMode provides gentleMode,

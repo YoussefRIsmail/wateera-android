@@ -17,6 +17,9 @@
     <string name="widget_countdown_desc">Days left to milestone or launch Pomodoro</string>
 
     <string name="nav_today">Today</string>
+    <string name="nav_rhythm">Rhythm</string>
+    <string name="nav_growth">Growth</string>
+    <string name="nav_studio">Studio</string>
     <string name="nav_plans">Plans</string>
     <string name="nav_habits">Habits</string>
     <string name="nav_worship">Worship</string>
@@ -32,6 +35,9 @@
     <string name="greeting_afternoon">Good afternoon %1$s, keep a steady pace</string>
     <string name="greeting_evening">Good evening %1$s, wrap up gently</string>
     <string name="greeting_night">Peaceful night %1$s, rest well</string>
+    <string name="today_progress_label">Today\'s progress: %1$d of %2$d</string>
+    <string name="today_next_prayer">Next prayer: %1$s • in %2$s</string>
+    <string name="today_overbooked_chip">Today looks busy (%1$d min)</string>
     <string name="empty_today">All clear for now — take a breather!</string>
     <string name="toast_task_completed">Nice work! Task completed</string>
     <string name="all_tasks_done">Day complete — well done!</string>
@@ -40,6 +46,36 @@
     <string name="streak_freeze_active">Streak safely paused today</string>
     <string name="feature_studio_title">Feature Studio</string>
     <string name="voice_ramble_cta">Ramble it out, I\'ll organize it</string>
+
+    <string name="studio_language_title">Language</string>
+    <string name="studio_language_subtitle">Instant app-wide switch with automatic RTL/LTR and font pairing</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">Auto (System)</string>
+    <string name="studio_rerun_onboarding">Re-run Onboarding Wizard</string>
+
+    <string name="template_pack_title">1-Tap Starter Templates</string>
+    <string name="template_pack_subtitle">Pre-built tasks and habits ready to add without duplicates</string>
+    <string name="template_student">Student</string>
+    <string name="template_work">Work &amp; Dev</string>
+    <string name="template_worship">Daily Worship</string>
+    <string name="template_ramadan">Ramadan</string>
+
+    <string name="audio_off">Off</string>
+    <string name="audio_rain">Soft Rain</string>
+    <string name="audio_white">White Noise</string>
+    <string name="audio_drone">Warm Drone</string>
+
+    <string name="cloud_backup_title">Encrypted Cloud Backup (Google Drive)</string>
+    <string name="cloud_backup_subtitle">Private appDataFolder — never touches your personal files</string>
+    <string name="cloud_backup_upload">Backup to Cloud</string>
+    <string name="cloud_backup_restore">Restore from Cloud</string>
+
+    <string name="update_section_title">Automatic Updates</string>
+    <string name="update_check_now">Check now</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_sign_out">Sign out</string>
 
     <string name="notif_channel_tasks">Task Reminders</string>
     <string name="notif_channel_prayers">Prayer &amp; Adhan Alerts</string>

@@ -262,11 +262,46 @@ fun SettingsScreen(
                     }
 
                     item {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.template_pack_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.template_pack_subtitle),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    com.wateera.app.core.templates.SmartTemplatePack.entries.forEach { pack ->
+                                        val label = when (prefs.localeMode) {
+                                            com.wateera.app.core.preferences.AppLocaleMode.ENGLISH -> pack.labelEn
+                                            com.wateera.app.core.preferences.AppLocaleMode.MSA -> pack.labelAr
+                                            com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN -> pack.labelArEg
+                                        }
+                                        FilterChip(
+                                            selected = false,
+                                            onClick = { viewModel.applyTemplatePack(pack) },
+                                            label = { Text(label, maxLines = 1, softWrap = false) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
                         OutlinedButton(
                             onClick = { viewModel.reopenOnboarding() },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("إعادة معالج الترحيب")
+                            Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_rerun_onboarding))
                         }
                     }
                 }
@@ -303,6 +338,61 @@ fun SettingsScreen(
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("حركة Expressive ناعمة", style = MaterialTheme.typography.bodySmall)
                                     Switch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
+                                }
+                            }
+                        }
+                    }
+
+                    // Instant Language Switcher Card (ar-EG, ar, en, System)
+                    item {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_subtitle),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN,
+                                        onClick = {
+                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN)
+                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_EGYPTIAN)
+                                        },
+                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_egyptian), maxLines = 1, softWrap = false) }
+                                    )
+                                    FilterChip(
+                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.MSA,
+                                        onClick = {
+                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.MSA)
+                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_MSA)
+                                        },
+                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_msa), maxLines = 1, softWrap = false) }
+                                    )
+                                    FilterChip(
+                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.ENGLISH,
+                                        onClick = {
+                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.ENGLISH)
+                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_ENGLISH)
+                                        },
+                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_english), maxLines = 1, softWrap = false) }
+                                    )
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = {
+                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_SYSTEM)
+                                        },
+                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_system), maxLines = 1, softWrap = false) }
+                                    )
                                 }
                             }
                         }

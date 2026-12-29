@@ -99,7 +99,14 @@ object WateeraFonts {
     private val OutfitFamily by lazy { variableFamily(R.font.outfit_var) }
     private val DmSansFamily by lazy { variableFamily(R.font.dm_sans_var) }
     private val SpaceGroteskFamily by lazy { variableFamily(R.font.space_grotesk_var) }
-    private val MerriweatherFamily by lazy { variableFamily(R.font.merriweather_var) }
+    private val MerriweatherFamily by lazy {
+        FontFamily(
+            Font(R.font.merriweather_regular, FontWeight.Normal),
+            Font(R.font.merriweather_regular, FontWeight.Medium),
+            Font(R.font.merriweather_bold, FontWeight.SemiBold),
+            Font(R.font.merriweather_bold, FontWeight.Bold)
+        )
+    }
 
     val CodeMonoFamily: FontFamily by lazy { variableFamily(R.font.jetbrains_mono_var) }
 
