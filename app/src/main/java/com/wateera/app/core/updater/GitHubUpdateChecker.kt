@@ -68,10 +68,13 @@ object GitHubUpdateChecker {
             val cleanLatest = tagName.removePrefix("v").removePrefix("V").trim()
             val releaseNotes = obj["body"]?.jsonPrimitive?.content.orEmpty()
             val htmlUrl = obj["html_url"]?.jsonPrimitive?.content ?: REPO_RELEASES_PAGE
-            val apkUrl = obj["assets"]?.jsonArray
+            val apkAssets = obj["assets"]?.jsonArray
                 ?.mapNotNull { it.jsonObject["browser_download_url"]?.jsonPrimitive?.content }
-                ?.firstOrNull { it.endsWith(".apk", ignoreCase = true) }
-                ?: htmlUrl
+                ?.filter { it.endsWith(".apk", ignoreCase = true) }
+                .orEmpty()
+            val apkUrl = apkAssets.firstOrNull {
+                it.contains("release", ignoreCase = true) && !it.contains("debug", ignoreCase = true)
+            } ?: apkAssets.firstOrNull() ?: htmlUrl
 
             if (isNewerVersion(latest = cleanLatest, current = currentVersion)) {
                 UpdateCheckResult.UpdateAvailable(

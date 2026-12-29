@@ -73,10 +73,16 @@ android {
                 "proguard-rules.pro"
             )
             val releaseSign = signingConfigs.findByName("release")
-            signingConfig = releaseSign ?: signingConfigs.getByName("debug")
+            if (releaseSign != null) {
+                signingConfig = releaseSign
+            } else {
+                logger.warn("WARNING: Release keystore not configured (SIGNING_KEYSTORE_PATH missing or invalid). Falling back to debug signing — do NOT publish this APK as an official release!")
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
         debug {
-            applicationIdSuffix = ""
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             isDebuggable = true
         }
     }
