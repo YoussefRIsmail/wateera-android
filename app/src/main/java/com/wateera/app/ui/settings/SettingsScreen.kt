@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
@@ -57,6 +58,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -120,6 +122,8 @@ fun SettingsScreen(
     val deviceRegistry by viewModel.deviceRegistry.collectAsState()
     val signedInAccount by viewModel.signedInAccount.collectAsState()
     val syncBusy by viewModel.syncBusy.collectAsState()
+    val announcements by viewModel.announcements.collectAsState()
+    val checkingAnnouncements by viewModel.checkingAnnouncements.collectAsState()
     val isMaster = signedInAccount?.email?.trim()?.equals(WATEERA_MASTER_EMAIL, ignoreCase = true) == true
     val (exactOk, batteryOk) = remember { viewModel.getAlarmHealth() }
     val (oemTitle, oemAdvice) = remember { OemBatteryHelper.guidanceForCurrentDevice() }
@@ -647,6 +651,71 @@ fun SettingsScreen(
                                             modifier = Modifier.weight(1f)
                                         ) { Text("الإصدارات") }
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    // Wateera Announcements (Zero-server GitHub announcements.json)
+                    item {
+                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Column {
+                                        Text("رسائل وتيرة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("تحديث تلقائي كل 15 دقيقة وعند فتح التطبيق", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("استقبال إعلانات ورسائل وتيرة", style = MaterialTheme.typography.bodySmall)
+                                    Switch(
+                                        checked = prefs.announcementsEnabled,
+                                        onCheckedChange = { viewModel.setAnnouncementsEnabled(it) }
+                                    )
+                                }
+                                if (announcements.isEmpty()) {
+                                    Text(
+                                        "لا توجد رسائل محفوظة بعد. اضغط «تحديث الآن» للفحص الفوري.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    announcements.take(3).forEach { msg ->
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(msg.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(msg.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            if (msg.actionLabel.isNotBlank() && msg.actionUrl.isNotBlank()) {
+                                                TextButton(
+                                                    onClick = {
+                                                        runCatching {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(msg.actionUrl)))
+                                                        }
+                                                    },
+                                                    contentPadding = PaddingValues(0.dp)
+                                                ) {
+                                                    Text(msg.actionLabel, style = MaterialTheme.typography.labelMedium)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = { viewModel.refreshAnnouncements(manual = true) },
+                                    enabled = !checkingAnnouncements,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(if (checkingAnnouncements) "جاري الفحص..." else "تحديث الآن")
                                 }
                             }
                         }

@@ -5,6 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.wateera.app.core.database.AnnouncementDao
 import com.wateera.app.core.database.CountdownDao
 import com.wateera.app.core.database.HabitDao
 import com.wateera.app.core.database.LearningResourceDao
@@ -24,6 +27,25 @@ import javax.inject.Singleton
 
 private val Context.wateeraDataStore: DataStore<Preferences> by preferencesDataStore(name = "wateera_preferences")
 
+private val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `announcements` (
+                `id` TEXT NOT NULL,
+                `title` TEXT NOT NULL,
+                `body` TEXT NOT NULL,
+                `actionLabel` TEXT NOT NULL,
+                `actionUrl` TEXT NOT NULL,
+                `createdAt` TEXT NOT NULL,
+                `receivedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -36,6 +58,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): WateeraDatabase =
         Room.databaseBuilder(context, WateeraDatabase::class.java, "wateera.db")
+            .addMigrations(MIGRATION_1_2)
             .fallbackToDestructiveMigration(dropAllTables = false)
             .build()
 
@@ -48,4 +71,5 @@ object AppModule {
     @Provides fun provideWorshipDao(db: WateeraDatabase): WorshipDao = db.worshipDao()
     @Provides fun providePomodoroDao(db: WateeraDatabase): PomodoroDao = db.pomodoroDao()
     @Provides fun provideCountdownDao(db: WateeraDatabase): CountdownDao = db.countdownDao()
+    @Provides fun provideAnnouncementDao(db: WateeraDatabase): AnnouncementDao = db.announcementDao()
 }

@@ -288,3 +288,16 @@ data class WateeraBackupPayload(
     val worshipLogs: List<WorshipLogEntity> = emptyList(),
     val countdowns: List<CountdownEntity> = emptyList()
 )
+
+@Serializable
+@Entity(tableName = "announcements")
+data class AnnouncementEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val body: String,
+    val actionLabel: String = "",
+    val actionUrl: String = "",
+    val createdAt: String = "",
+    val receivedAt: Long = System.currentTimeMillis()
+)
+

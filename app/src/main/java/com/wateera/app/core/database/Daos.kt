@@ -241,3 +241,16 @@ interface CountdownDao {
     @Query("UPDATE countdowns SET deletedAt = :ts WHERE id = :id")
     suspend fun softDelete(id: String, ts: Long = System.currentTimeMillis())
 }
+
+@Dao
+interface AnnouncementDao {
+    @Query("SELECT * FROM announcements ORDER BY receivedAt DESC LIMIT 50")
+    fun observeAll(): Flow<List<AnnouncementEntity>>
+
+    @Query("SELECT * FROM announcements WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): AnnouncementEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(announcement: AnnouncementEntity)
+}
+

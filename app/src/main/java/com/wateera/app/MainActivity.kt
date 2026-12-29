@@ -141,6 +141,20 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        com.wateera.app.core.push.AnnouncementCheckWorker.enqueueImmediate(
+                            context = this@MainActivity,
+                            force = false
+                        )
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
             val gentleMode = flags.isEnabled(WateeraFeature.GENTLE_LOW_PRESSURE_MODE)
 
             WateeraTheme(prefs = prefs, gentleMode = gentleMode) {

@@ -16,9 +16,10 @@ import androidx.room.RoomDatabase
         GlobalSearchFtsEntity::class,
         WorshipLogEntity::class,
         PomodoroSessionEntity::class,
-        CountdownEntity::class
+        CountdownEntity::class,
+        AnnouncementEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class WateeraDatabase : RoomDatabase() {
@@ -31,4 +32,5 @@ abstract class WateeraDatabase : RoomDatabase() {
     abstract fun worshipDao(): WorshipDao
     abstract fun pomodoroDao(): PomodoroDao
     abstract fun countdownDao(): CountdownDao
+    abstract fun announcementDao(): AnnouncementDao
 }

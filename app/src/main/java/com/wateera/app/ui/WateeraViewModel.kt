@@ -93,10 +93,18 @@ class WateeraViewModel @Inject constructor(
     private val ambientAudioPlayer: AmbientAudioPlayer,
     private val cryptoBackupManager: CryptoBackupManager,
     private val googleDriveSyncManager: GoogleDriveSyncManager,
-    val authManager: WateeraAuthManager
+    val authManager: WateeraAuthManager,
+    private val announcementDao: com.wateera.app.core.database.AnnouncementDao
 ) : ViewModel() {
 
     val todayEpochDay: Long = LocalDate.now().toEpochDay()
+
+    val announcements: StateFlow<List<com.wateera.app.core.database.AnnouncementEntity>> =
+        announcementDao.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _checkingAnnouncements = MutableStateFlow(false)
+    val checkingAnnouncements: StateFlow<Boolean> = _checkingAnnouncements.asStateFlow()
 
     val featureFlags: StateFlow<FeatureFlags> = featureFlagRepository.featureFlags
         .stateIn(viewModelScope, SharingStarted.Eagerly, FeatureFlags())
@@ -205,6 +213,36 @@ class WateeraViewModel @Inject constructor(
                     is UpdateCheckResult.UpdateAvailable -> notify("يتوفر تحديث جديد: v${result.latestVersion}!")
                     is UpdateCheckResult.Error -> notify(result.message)
                     else -> Unit
+                }
+            }
+        }
+    }
+
+    fun setAnnouncementsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAnnouncementsEnabled(enabled)
+        }
+    }
+
+    fun refreshAnnouncements(manual: Boolean = true) {
+        if (_checkingAnnouncements.value) return
+        viewModelScope.launch {
+            _checkingAnnouncements.value = true
+            val account = authManager.loadPersistedAccount()
+            val result = com.wateera.app.core.push.GitHubAnnouncementManager.checkAndDisplay(
+                context = appContext,
+                announcementDao = announcementDao,
+                preferencesRepository = preferencesRepository,
+                signedInEmail = account?.email,
+                isEmailVerified = account?.isEmailVerified == true,
+                force = manual
+            )
+            _checkingAnnouncements.value = false
+            if (manual) {
+                when {
+                    result.errorMessage != null -> notify(result.errorMessage)
+                    result.newCount > 0 -> notify("وصلتك ${result.newCount} رسالة جديدة من وتيرة ✓")
+                    else -> notify("لا توجد رسائل جديدة حالياً ✓")
                 }
             }
         }

@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -81,7 +83,11 @@ data class UserPreferences(
     val deviceId: String = "",
     val googleAccountEmail: String = "",
     val googleDriveToken: String = "",
-    val autoCheckUpdates: Boolean = true
+    val autoCheckUpdates: Boolean = true,
+    val announcementsEnabled: Boolean = true,
+    val seenAnnouncementIds: Set<String> = emptySet(),
+    val announcementsEtag: String = "",
+    val lastAnnouncementCheckAt: Long = 0L
 ) {
     val fontScaleMultiplier: Float
         get() = when (fontScaleStep.coerceIn(0, 3)) {
@@ -146,6 +152,10 @@ class PreferencesRepository @Inject constructor(
         val GOOGLE_EMAIL = stringPreferencesKey("google_account_email")
         val GOOGLE_TOKEN = stringPreferencesKey("google_drive_token")
         val AUTO_UPDATE = booleanPreferencesKey("auto_check_updates")
+        val ANNOUNCEMENTS_ENABLED = booleanPreferencesKey("announcements_enabled")
+        val SEEN_ANNOUNCEMENTS = stringSetPreferencesKey("seen_announcement_ids")
+        val ANNOUNCEMENTS_ETAG = stringPreferencesKey("announcements_etag")
+        val LAST_ANNOUNCEMENT_CHECK = longPreferencesKey("last_announcement_check_at")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
@@ -184,7 +194,11 @@ class PreferencesRepository @Inject constructor(
             deviceId = p[Keys.DEVICE_ID] ?: "",
             googleAccountEmail = p[Keys.GOOGLE_EMAIL] ?: "",
             googleDriveToken = p[Keys.GOOGLE_TOKEN] ?: "",
-            autoCheckUpdates = p[Keys.AUTO_UPDATE] ?: true
+            autoCheckUpdates = p[Keys.AUTO_UPDATE] ?: true,
+            announcementsEnabled = p[Keys.ANNOUNCEMENTS_ENABLED] ?: true,
+            seenAnnouncementIds = p[Keys.SEEN_ANNOUNCEMENTS] ?: emptySet(),
+            announcementsEtag = p[Keys.ANNOUNCEMENTS_ETAG] ?: "",
+            lastAnnouncementCheckAt = p[Keys.LAST_ANNOUNCEMENT_CHECK] ?: 0L
         )
     }
 
@@ -221,6 +235,23 @@ class PreferencesRepository @Inject constructor(
     }
 
     suspend fun setAutoCheckUpdates(enabled: Boolean) = dataStore.edit { it[Keys.AUTO_UPDATE] = enabled }
+
+    suspend fun setAnnouncementsEnabled(enabled: Boolean) = dataStore.edit {
+        it[Keys.ANNOUNCEMENTS_ENABLED] = enabled
+    }
+
+    suspend fun markAnnouncementSeen(id: String) = dataStore.edit {
+        val current = it[Keys.SEEN_ANNOUNCEMENTS] ?: emptySet()
+        it[Keys.SEEN_ANNOUNCEMENTS] = current + id
+    }
+
+    suspend fun setAnnouncementsEtag(etag: String) = dataStore.edit {
+        it[Keys.ANNOUNCEMENTS_ETAG] = etag
+    }
+
+    suspend fun setLastAnnouncementCheckAt(timestamp: Long) = dataStore.edit {
+        it[Keys.LAST_ANNOUNCEMENT_CHECK] = timestamp
+    }
 
     suspend fun setNickname(name: String) = dataStore.edit { it[Keys.NICKNAME] = name.trim().ifEmpty { "بطل" } }
     suspend fun setLocale(locale: AppLocaleMode) = dataStore.edit { it[Keys.LOCALE] = locale.name }

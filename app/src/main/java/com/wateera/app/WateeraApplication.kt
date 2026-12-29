@@ -24,6 +24,8 @@ class WateeraApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        com.wateera.app.core.push.DeveloperPushManager.ensureAnnouncementChannel(this)
+        com.wateera.app.core.push.AnnouncementCheckWorker.schedulePeriodic(this)
         runCatching {
             if (com.google.firebase.FirebaseApp.getApps(this).isNotEmpty()) {
                 com.google.firebase.messaging.FirebaseMessaging.getInstance()
