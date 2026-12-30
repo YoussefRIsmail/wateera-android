@@ -173,12 +173,12 @@ fun SettingsLayoutStylePicker(
                 val isSelected = selected == style
                 val container by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                    animationSpec = WateeraMotion.FastEffects,
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1.0f, stiffness = 3800f),
                     label = "styleContainer"
                 )
                 val content by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = WateeraMotion.FastEffects,
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1.0f, stiffness = 3800f),
                     label = "styleContent"
                 )
                 Surface(
