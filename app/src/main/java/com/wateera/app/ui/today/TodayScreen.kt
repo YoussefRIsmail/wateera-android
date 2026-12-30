@@ -126,7 +126,7 @@ fun TodayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Header + Search
@@ -153,26 +153,46 @@ fun TodayScreen(
             }
         }
 
-        // Expressive V3 Hero Card (Next Prayer Countdown + Animated Completion Ring)
+        // Expressive V3.1.2 Hero Card (Localized Prayer Name + Harmonized Gradient + Round Completion Ring)
         item(key = "progress") {
             val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
                 listOf(
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.tertiary
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.secondaryContainer
                 )
             )
+            val heroFg = MaterialTheme.colorScheme.onPrimaryContainer
             val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
             val nextPrayerInfo = prayerTimes?.nextPrayer(nowMin)
+            val localizedPrayerName = nextPrayerInfo?.let { (key, arName, _) ->
+                if (isArabic) arName else when (key.uppercase(Locale.ROOT)) {
+                    "FAJR" -> "Fajr"
+                    "SUNRISE" -> "Sunrise"
+                    "DHUHR" -> "Dhuhr"
+                    "ASR" -> "Asr"
+                    "MAGHRIB" -> "Maghrib"
+                    "ISHA" -> "Isha"
+                    else -> arName
+                }
+            }
             val minutesLeft = nextPrayerInfo?.let { (it.third - nowMin).coerceAtLeast(0) } ?: 0
             val hoursLeft = minutesLeft / 60
             val minsRem = minutesLeft % 60
-            val countdownLabel = if (hoursLeft > 0) "${hoursLeft}س ${minsRem}د" else "${minsRem}د"
+            val countdownLabel = if (isArabic) {
+                if (hoursLeft > 0) "${hoursLeft} س ${minsRem} د" else "${minsRem} د"
+            } else {
+                if (hoursLeft > 0) "${hoursLeft}h ${minsRem}m" else "${minsRem}m"
+            }
             val pct = (progress * 100).toInt()
 
             androidx.compose.material3.Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = com.wateera.app.core.theme.WateeraDesignTokens.HeroCardShape,
-                shadowElevation = 6.dp
+                shadowElevation = 3.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                )
             ) {
                 Box(
                     modifier = Modifier
@@ -187,29 +207,37 @@ fun TodayScreen(
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 if (todayTasks.isNotEmpty() && completedCount == todayTasks.size) {
-                                    "الله ينوّر! قفّلت يومك على التمام"
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.all_tasks_done)
                                 } else {
-                                    "إنجاز النهاردة: $completedCount من ${todayTasks.size}"
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_progress_label, completedCount, todayTasks.size)
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = heroFg
                             )
-                            if (nextPrayerInfo != null) {
+                            if (localizedPrayerName != null) {
                                 Text(
-                                    "الصلاة القادمة: ${nextPrayerInfo.first} • بعد $countdownLabel",
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_next_prayer, localizedPrayerName, countdownLabel),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f)
+                                    fontWeight = FontWeight.Medium,
+                                    color = heroFg.copy(alpha = 0.92f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
                             Text(
-                                "${prefs.cityName}  •  المستوى ${prefs.level} (${prefs.xpPoints} XP)",
+                                if (isArabic) "${prefs.cityName}  •  المستوى ${prefs.level} (${prefs.xpPoints} XP)"
+                                else "${prefs.cityName}  •  Lv.${prefs.level} (${prefs.xpPoints} XP)",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.80f)
+                                color = heroFg.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
                         Spacer(Modifier.width(12.dp))
@@ -220,15 +248,16 @@ fun TodayScreen(
                             androidx.compose.material3.CircularProgressIndicator(
                                 progress = { progress },
                                 modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f),
-                                strokeWidth = 6.dp
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                strokeWidth = 6.dp,
+                                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                             )
                             Text(
                                 "$pct%",
                                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = heroFg
                             )
                         }
                     }

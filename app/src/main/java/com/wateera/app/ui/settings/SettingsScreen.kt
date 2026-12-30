@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
@@ -206,7 +207,7 @@ fun SettingsScreen(
             label = "settingsTab"
         ) { activeSection ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (activeSection) {
@@ -224,10 +225,28 @@ fun SettingsScreen(
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf(FeaturePreset.CALM_MINIMALIST, FeaturePreset.FULL_POWER, FeaturePreset.STUDENT_LEARNER).forEach { preset ->
+                                        val isSelected = flags.activePreset == preset
                                         FilterChip(
-                                            selected = flags.activePreset == preset,
+                                            selected = isSelected,
                                             onClick = { viewModel.applyPreset(preset) },
-                                            label = { Text(preset.titleArEg) }
+                                            leadingIcon = if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            } else null,
+                                            label = { Text(preset.titleArEg, maxLines = 1, softWrap = false, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                            border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                                                enabled = true,
+                                                selected = isSelected,
+                                                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                                                selectedBorderColor = MaterialTheme.colorScheme.primary,
+                                                borderWidth = 1.dp,
+                                                selectedBorderWidth = 1.5.dp
+                                            )
                                         )
                                     }
                                 }
@@ -249,7 +268,7 @@ fun SettingsScreen(
                                                 Text(feature.labelArEg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                                 Text(feature.descArEg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
-                                            Switch(
+                                            com.wateera.app.ui.components.WateeraSwitch(
                                                 checked = flags.isEnabled(feature),
                                                 enabled = feature.canDisable,
                                                 onCheckedChange = { viewModel.toggleFeature(feature, it) }
@@ -333,11 +352,11 @@ fun SettingsScreen(
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("ألوان Material You الديناميكية", style = MaterialTheme.typography.bodySmall)
-                                    Switch(checked = prefs.dynamicColorEnabled, onCheckedChange = { viewModel.setDynamicColor(it) })
+                                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.dynamicColorEnabled, onCheckedChange = { viewModel.setDynamicColor(it) })
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("حركة Expressive ناعمة", style = MaterialTheme.typography.bodySmall)
-                                    Switch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
+                                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
                                 }
                             }
                         }
@@ -563,7 +582,7 @@ fun SettingsScreen(
                                 Slider(value = prefs.hijriOffsetDays.toFloat(), onValueChange = { viewModel.setHijriOffset(it.toInt()) }, valueRange = -2f..2f, steps = 3)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("مذهب العصر الحنفي")
-                                    Switch(checked = prefs.hanafiAsr, onCheckedChange = { viewModel.setHanafiAsr(it) })
+                                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.hanafiAsr, onCheckedChange = { viewModel.setHanafiAsr(it) })
                                 }
                             }
                         }
@@ -624,7 +643,7 @@ fun SettingsScreen(
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("إخفاء المحتوى في التطبيقات الأخيرة")
-                                    Switch(checked = prefs.privacyBlurEnabled, onCheckedChange = { viewModel.setPrivacyBlur(it) })
+                                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.privacyBlurEnabled, onCheckedChange = { viewModel.setPrivacyBlur(it) })
                                 }
                             }
                         }
@@ -810,7 +829,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("فحص التحديثات تلقائياً عند فتح التطبيق", style = MaterialTheme.typography.bodySmall)
-                                    Switch(checked = prefs.autoCheckUpdates, onCheckedChange = { viewModel.setAutoCheckUpdates(it) })
+                                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.autoCheckUpdates, onCheckedChange = { viewModel.setAutoCheckUpdates(it) })
                                 }
                                 val statusText = when (val s = updateState) {
                                     UpdateCheckResult.Idle -> "جاهز للفحص"
@@ -871,7 +890,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("استقبال إعلانات ورسائل وتيرة", style = MaterialTheme.typography.bodySmall)
-                                    Switch(
+                                    com.wateera.app.ui.components.WateeraSwitch(
                                         checked = prefs.announcementsEnabled,
                                         onCheckedChange = { viewModel.setAnnouncementsEnabled(it) }
                                     )

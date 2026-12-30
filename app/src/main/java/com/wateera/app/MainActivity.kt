@@ -242,7 +242,11 @@ class MainActivity : AppCompatActivity() {
                             .fillMaxSize()
                             .padding(top = innerPadding.calculateTopPadding())
                     ) {
-                        AnimatedContent(targetState = activeTab, label = "tab_content") { tab ->
+                        AnimatedContent(
+                            targetState = activeTab,
+                            transitionSpec = { com.wateera.app.ui.theme.WateeraTransitions.mainTabTransform() },
+                            label = "tab_content"
+                        ) { tab ->
                             when (tab) {
                                 WateeraTab.TODAY -> TodayScreen(
                                     prefs = prefs,

@@ -84,7 +84,7 @@ fun HabitsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -160,8 +160,26 @@ fun HabitsScreen(
                                 Icon(Icons.Default.AcUnit, contentDescription = "تجميد", tint = semantics.info)
                             }
                         }
-                        IconButton(onClick = { onDeleteHabit(habit.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
+                        var confirmDelete by remember(habit.id) { mutableStateOf(false) }
+                        IconButton(onClick = { confirmDelete = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف العادة", tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+                        }
+                        if (confirmDelete) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { confirmDelete = false },
+                                shape = RoundedCornerShape(28.dp),
+                                title = { Text("حذف العادة؟") },
+                                text = { Text("سيتم حذف «${habit.title}» وسجلها نهائياً.") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        confirmDelete = false
+                                        onDeleteHabit(habit.id)
+                                    }) { Text("حذف", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") }
+                                }
+                            )
                         }
                     }
 

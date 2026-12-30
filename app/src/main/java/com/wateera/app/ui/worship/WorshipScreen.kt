@@ -176,7 +176,7 @@ private fun PrayerAndQiblaTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -269,7 +269,7 @@ private fun PrayerAndQiblaTab(
                         Text("وضع رمضان", fontWeight = FontWeight.Bold)
                         Text("يبرز مواعيد السحور والإفطار (${DailyPrayerTimes.formatMinutes12h(prayerTimes.fajrMinutes)} / ${DailyPrayerTimes.formatMinutes12h(prayerTimes.maghribMinutes)})", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = prefs.ramadanMode, onCheckedChange = onSetRamadanMode)
+                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.ramadanMode, onCheckedChange = onSetRamadanMode)
                 }
             }
         }
@@ -289,7 +289,7 @@ private fun SalahAndQadaTab(
     val semantics = LocalWateeraSemanticColors.current
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Excused pause toggle
@@ -317,7 +317,7 @@ private fun SalahAndQadaTab(
                             color = if (prefs.excusedPauseActive) semantics.onInfoContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = prefs.excusedPauseActive, onCheckedChange = onSetExcusedPause)
+                    com.wateera.app.ui.components.WateeraSwitch(checked = prefs.excusedPauseActive, onCheckedChange = onSetExcusedPause)
                 }
             }
         }
@@ -400,7 +400,7 @@ private fun AthkarAndKhatmahTab(
     val log = worshipLog ?: WorshipLogEntity(epochDay = LocalDate.now().toEpochDay())
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

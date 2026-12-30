@@ -222,8 +222,8 @@ fun WateeraFloatingNavBar(
 ) {
     val haptic = LocalHapticFeedback.current
     val pillShape = com.wateera.app.core.theme.WateeraDesignTokens.FloatingPillShape
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
-    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.97f)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
 
     Surface(
         modifier = modifier
@@ -232,7 +232,7 @@ fun WateeraFloatingNavBar(
         shape = pillShape,
         color = surfaceColor,
         border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 8.dp
+        shadowElevation = 10.dp
     ) {
         Row(
             modifier = Modifier
@@ -298,6 +298,51 @@ fun WateeraFloatingNavBar(
             }
         }
     }
+}
+
+/**
+ * Unified Material 3 Expressive Switch — clean checked thumb with check icon,
+ * zero harsh `#000000` colors, and clear disabled/unchecked states.
+ */
+@Composable
+fun WateeraSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        thumbContent = if (checked) {
+            {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        } else {
+            null
+        },
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+            checkedTrackColor = MaterialTheme.colorScheme.primary,
+            checkedBorderColor = MaterialTheme.colorScheme.primary,
+            checkedIconColor = MaterialTheme.colorScheme.primary,
+            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledCheckedThumbColor = MaterialTheme.colorScheme.surface,
+            disabledCheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+            disabledCheckedBorderColor = Color.Transparent,
+            disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+            disabledUncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledUncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+    )
 }
 
 @Composable

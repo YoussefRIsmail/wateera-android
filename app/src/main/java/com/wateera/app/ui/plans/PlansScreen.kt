@@ -97,11 +97,27 @@ fun PlansScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        WateeraTopTabBar(
-            tabs = subTabs,
-            selectedIndex = safeTab,
-            onSelectTab = { selectedTab = it }
-        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(subTabs.size) { idx ->
+                val isSelected = safeTab == idx
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { selectedTab = idx },
+                    label = {
+                        Text(
+                            subTabs[idx],
+                            maxLines = 1,
+                            softWrap = false,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                )
+            }
+        }
 
         AnimatedContent(
             targetState = safeTab,
@@ -137,7 +153,7 @@ private fun VisualTimelineTab(
     val nowMinutes = LocalTime.now().let { it.hour * 60 + it.minute }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -253,7 +269,7 @@ private fun WeeklyGridTab(tasks: List<TaskEntity>, todayEpochDay: Long) {
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items((0..6).toList()) { offset ->
@@ -291,7 +307,7 @@ private fun EisenhowerMatrixTab(tasks: List<TaskEntity>, onToggleTask: (TaskEnti
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -344,7 +360,7 @@ private fun PomodoroFocusTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
