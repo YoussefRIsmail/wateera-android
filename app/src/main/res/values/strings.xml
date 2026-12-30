@@ -367,4 +367,18 @@
     <string name="note_dir_rtl">RTL</string>
     <string name="note_dir_ltr">LTR</string>
     <string name="settings_layout_compact_cd">Switch settings layout</string>
+
+    <string name="ambient_none">Off</string>
+    <string name="ambient_rain">Soft Rain</string>
+    <string name="ambient_brown_noise">Brown Noise</string>
+    <string name="ambient_cafe">Quiet Cafe</string>
+    <string name="ambient_forest">Forest Wind</string>
+    <string name="fg_tasks_time">Tasks &amp; Time</string>
+    <string name="fg_habits">Habits &amp; Motivation</string>
+    <string name="fg_worship">Worship &amp; Barakah</string>
+    <string name="fg_goals_learning">Roadmaps &amp; Learning</string>
+    <string name="fg_notebook">Notebook &amp; Search</string>
+    <string name="fg_android_ux">Android Superpowers</string>
+    <string name="fg_privacy_sync">Privacy &amp; Sync</string>
+    <string name="preset_custom_title">Custom</string>
 </resources>

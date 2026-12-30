@@ -367,4 +367,18 @@
     <string name="note_dir_rtl">RTL</string>
     <string name="note_dir_ltr">LTR</string>
     <string name="settings_layout_compact_cd">Ubah tata letak</string>
+
+    <string name="ambient_none">Mati</string>
+    <string name="ambient_rain">Hujan lembut</string>
+    <string name="ambient_brown_noise">Suara coklat</string>
+    <string name="ambient_cafe">Kafe tenang</string>
+    <string name="ambient_forest">Angin hutan</string>
+    <string name="fg_tasks_time">Tugas &amp; Waktu</string>
+    <string name="fg_habits">Kebiasaan &amp; Motivasi</string>
+    <string name="fg_worship">Ibadah &amp; Berkah</string>
+    <string name="fg_goals_learning">Target &amp; Belajar</string>
+    <string name="fg_notebook">Catatan &amp; Pencarian</string>
+    <string name="fg_android_ux">Fitur Android</string>
+    <string name="fg_privacy_sync">Privasi &amp; Sinkronisasi</string>
+    <string name="preset_custom_title">Kustom</string>
 </resources>

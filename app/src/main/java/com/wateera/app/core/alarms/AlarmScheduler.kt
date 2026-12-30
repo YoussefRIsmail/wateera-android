@@ -234,6 +234,20 @@ class AlarmScheduler @Inject constructor(
 }
 
 object OemBatteryHelper {
+    fun guidanceResForCurrentDevice(): Pair<Int, Int> {
+        val mfr = Build.MANUFACTURER.lowercase()
+        return when {
+            "xiaomi" in mfr || "redmi" in mfr || "poco" in mfr ->
+                com.wateera.app.R.string.oem_xiaomi_title to com.wateera.app.R.string.oem_xiaomi_advice
+            "samsung" in mfr ->
+                com.wateera.app.R.string.oem_samsung_title to com.wateera.app.R.string.oem_samsung_advice
+            "oppo" in mfr || "realme" in mfr || "oneplus" in mfr ->
+                com.wateera.app.R.string.oem_oppo_title to com.wateera.app.R.string.oem_oppo_advice
+            else ->
+                com.wateera.app.R.string.oem_generic_title to com.wateera.app.R.string.oem_generic_advice
+        }
+    }
+
     fun guidanceForCurrentDevice(): Pair<String, String> {
         val mfr = Build.MANUFACTURER.lowercase()
         return when {

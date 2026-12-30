@@ -429,12 +429,6 @@ fun SettingsScreen(
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf(FeaturePreset.CALM_MINIMALIST, FeaturePreset.FULL_POWER, FeaturePreset.STUDENT_LEARNER).forEach { preset ->
                                         val isSelected = flags.activePreset == preset
-                                        val presetLabelRes = when (preset) {
-                                            FeaturePreset.CALM_MINIMALIST -> R.string.onb_preset_calm_title
-                                            FeaturePreset.FULL_POWER -> R.string.onb_preset_full_title
-                                            FeaturePreset.STUDENT_LEARNER -> R.string.onb_preset_student_title
-                                            FeaturePreset.CUSTOM -> R.string.studio_tab_features
-                                        }
                                         FilterChip(
                                             selected = isSelected,
                                             onClick = { viewModel.applyPreset(preset) },
@@ -449,7 +443,7 @@ fun SettingsScreen(
                                             } else null,
                                             label = {
                                                 Text(
-                                                    stringResource(presetLabelRes),
+                                                    stringResource(preset.titleRes),
                                                     maxLines = 1,
                                                     softWrap = false,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
@@ -472,10 +466,9 @@ fun SettingsScreen(
                     FeatureGroup.entries.forEach { group ->
                         val itemsInGroup = WateeraFeature.entries.filter { it.group == group }
                         item(key = group.name) {
-                            val groupTitle = if (isSettingsRtl) group.titleAr else group.titleEn
                             WateeraCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(groupTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(group.titleRes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     itemsInGroup.forEach { feature ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -566,16 +559,10 @@ fun SettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     ThemeMode.entries.forEach { mode ->
-                                        val modeLabelRes = when (mode) {
-                                            ThemeMode.SYSTEM -> R.string.theme_mode_system
-                                            ThemeMode.LIGHT -> R.string.theme_mode_light
-                                            ThemeMode.SOFT_DARK -> R.string.theme_mode_soft_dark
-                                            ThemeMode.SOFT_OBSIDIAN -> R.string.theme_mode_soft_obsidian
-                                        }
                                         FilterChip(
                                             selected = prefs.themeMode == mode,
                                             onClick = { viewModel.setThemeMode(mode) },
-                                            label = { Text(stringResource(modeLabelRes), maxLines = 1, softWrap = false) }
+                                            label = { Text(stringResource(mode.labelRes), maxLines = 1, softWrap = false) }
                                         )
                                     }
                                 }
@@ -838,13 +825,7 @@ fun SettingsScreen(
                         }
                     }
                     item {
-                        val mfr = remember { Build.MANUFACTURER.lowercase() }
-                        val (oemTitleRes, oemAdviceRes) = when {
-                            "xiaomi" in mfr || "redmi" in mfr || "poco" in mfr -> R.string.oem_xiaomi_title to R.string.oem_xiaomi_advice
-                            "samsung" in mfr -> R.string.oem_samsung_title to R.string.oem_samsung_advice
-                            "oppo" in mfr || "realme" in mfr || "oneplus" in mfr -> R.string.oem_oppo_title to R.string.oem_oppo_advice
-                            else -> R.string.oem_generic_title to R.string.oem_generic_advice
-                        }
+                        val (oemTitleRes, oemAdviceRes) = remember { OemBatteryHelper.guidanceResForCurrentDevice() }
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

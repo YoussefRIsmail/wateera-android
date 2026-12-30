@@ -367,4 +367,18 @@
     <string name="note_dir_rtl">يمين←يسار</string>
     <string name="note_dir_ltr">يسار←يمين</string>
     <string name="settings_layout_compact_cd">تغيير شكل الإعدادات</string>
+
+    <string name="ambient_none">بدون صوت</string>
+    <string name="ambient_rain">مطر هادي</string>
+    <string name="ambient_brown_noise">ضوضاء بنية</string>
+    <string name="ambient_cafe">كافيه رايق</string>
+    <string name="ambient_forest">رياح الغابة</string>
+    <string name="fg_tasks_time">المهام والوقت</string>
+    <string name="fg_habits">العادات والتحفيز</string>
+    <string name="fg_worship">العبادة والبركة</string>
+    <string name="fg_goals_learning">الأهداف والتعلم</string>
+    <string name="fg_notebook">الدفتر والبحث</string>
+    <string name="fg_android_ux">قوة أندرويد</string>
+    <string name="fg_privacy_sync">الخصوصية والمزامنة</string>
+    <string name="preset_custom_title">تخصيص يدوي</string>
 </resources>

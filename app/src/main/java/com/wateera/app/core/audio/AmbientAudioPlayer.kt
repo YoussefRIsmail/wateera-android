@@ -19,12 +19,16 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class AmbientTrack(val labelArEg: String, val labelEn: String) {
-    NONE("بدون صوت", "Off"),
-    RAIN("مطر هادي", "Soft Rain"),
-    BROWN_NOISE("ضوضاء بنية", "Brown Noise"),
-    CAFE("كافيه رايق", "Quiet Cafe"),
-    FOREST("رياح الغابة", "Forest Wind")
+enum class AmbientTrack(
+    val labelArEg: String,
+    val labelEn: String,
+    @androidx.annotation.StringRes val labelRes: Int
+) {
+    NONE("بدون صوت", "Off", com.wateera.app.R.string.ambient_none),
+    RAIN("مطر هادي", "Soft Rain", com.wateera.app.R.string.ambient_rain),
+    BROWN_NOISE("ضوضاء بنية", "Brown Noise", com.wateera.app.R.string.ambient_brown_noise),
+    CAFE("كافيه رايق", "Quiet Cafe", com.wateera.app.R.string.ambient_cafe),
+    FOREST("رياح الغابة", "Forest Wind", com.wateera.app.R.string.ambient_forest)
 }
 
 /**

@@ -447,7 +447,7 @@ private fun PomodoroFocusTab(
                             FilterChip(
                                 selected = pomodoro.ambientTrack == track,
                                 onClick = { onAmbientTrack(track) },
-                                label = { Text(track.labelArEg) }
+                                label = { Text(androidx.compose.ui.res.stringResource(track.labelRes), maxLines = 1, softWrap = false) }
                             )
                         }
                     }

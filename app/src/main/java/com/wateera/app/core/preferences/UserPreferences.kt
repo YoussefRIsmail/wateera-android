@@ -20,11 +20,15 @@ enum class AppLocaleMode(val tag: String, val label: String) {
     ENGLISH("en", "English")
 }
 
-enum class ThemeMode(val labelAr: String, val labelEn: String) {
-    SYSTEM("تلقائي", "Auto"),
-    LIGHT("فاتح", "Light"),
-    SOFT_DARK("داكن هادئ", "Soft Dark"),
-    SOFT_OBSIDIAN("أوبسيديان داكن", "Soft Obsidian");
+enum class ThemeMode(
+    val labelAr: String,
+    val labelEn: String,
+    @androidx.annotation.StringRes val labelRes: Int
+) {
+    SYSTEM("تلقائي", "Auto", com.wateera.app.R.string.theme_mode_system),
+    LIGHT("فاتح", "Light", com.wateera.app.R.string.theme_mode_light),
+    SOFT_DARK("داكن هادئ", "Soft Dark", com.wateera.app.R.string.theme_mode_soft_dark),
+    SOFT_OBSIDIAN("أوبسيديان داكن", "Soft Obsidian", com.wateera.app.R.string.theme_mode_soft_obsidian);
 
     companion object {
         fun fromStored(raw: String?): ThemeMode = when (raw) {

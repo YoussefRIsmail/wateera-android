@@ -71,6 +71,9 @@ jobs:
             echo "::warning::SIGNING_KEYSTORE_BASE64 not set; falling back to debug signing for non-release build."
           fi
 
+      - name: Validate i18n strings.xml parity
+        run: python3 scripts/check_i18n.py
+
       - name: Run Android Lint
         run: ./gradlew lintDebug --no-daemon
 

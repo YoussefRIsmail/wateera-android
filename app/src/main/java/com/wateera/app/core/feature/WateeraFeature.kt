@@ -10,14 +10,19 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class FeatureGroup(val titleArEg: String, val titleAr: String, val titleEn: String) {
-    TASKS_TIME("المهام والوقت", "المهام والوقت", "Tasks & Time"),
-    HABITS("العادات والتحفيز", "العادات والتحفيز", "Habits & Motivation"),
-    WORSHIP("العبادة والبركة", "العبادة والبركة", "Worship & Barakah"),
-    GOALS_LEARNING("الأهداف والتعلم", "الأهداف والتعلم", "Roadmaps & Learning"),
-    NOTEBOOK("الدفتر والبحث", "الدفتر والبحث", "Notebook & Search"),
-    ANDROID_UX("قوة أندرويد", "مميزات أندرويد", "Android Superpowers"),
-    PRIVACY_SYNC("الخصوصية والمزامنة", "الخصوصية والمزامنة", "Privacy & Sync")
+enum class FeatureGroup(
+    val titleArEg: String,
+    val titleAr: String,
+    val titleEn: String,
+    @androidx.annotation.StringRes val titleRes: Int
+) {
+    TASKS_TIME("المهام والوقت", "المهام والوقت", "Tasks & Time", com.wateera.app.R.string.fg_tasks_time),
+    HABITS("العادات والتحفيز", "العادات والتحفيز", "Habits & Motivation", com.wateera.app.R.string.fg_habits),
+    WORSHIP("العبادة والبركة", "العبادة والبركة", "Worship & Barakah", com.wateera.app.R.string.fg_worship),
+    GOALS_LEARNING("الأهداف والتعلم", "الأهداف والتعلم", "Roadmaps & Learning", com.wateera.app.R.string.fg_goals_learning),
+    NOTEBOOK("الدفتر والبحث", "الدفتر والبحث", "Notebook & Search", com.wateera.app.R.string.fg_notebook),
+    ANDROID_UX("قوة أندرويد", "مميزات أندرويد", "Android Superpowers", com.wateera.app.R.string.fg_android_ux),
+    PRIVACY_SYNC("الخصوصية والمزامنة", "الخصوصية والمزامنة", "Privacy & Sync", com.wateera.app.R.string.fg_privacy_sync)
 }
 
 enum class WateeraFeature(
@@ -76,26 +81,35 @@ enum class WateeraFeature(
     LEARNING_COMMUNITY_CARDS(FeatureGroup.PRIVACY_SYNC, false, true, "مجتمع التعلم", "مشاركة كروت مصادر التعلم بشكل اختياري", "Learning Community")
 }
 
-enum class FeaturePreset(val titleArEg: String, val descArEg: String, val titleEn: String) {
+enum class FeaturePreset(
+    val titleArEg: String,
+    val descArEg: String,
+    val titleEn: String,
+    @androidx.annotation.StringRes val titleRes: Int
+) {
     CALM_MINIMALIST(
         "الوضع الرايق",
         "النهاردة + العادات + مواقيت الصلاة + الدفتر بس",
-        "Calm Minimalist"
+        "Calm Minimalist",
+        com.wateera.app.R.string.onb_preset_calm_title
     ),
     FULL_POWER(
         "الوضع المتكامل",
         "كل الميزات شغالة لتنظيم شامل",
-        "Full Power Suite"
+        "Full Power Suite",
+        com.wateera.app.R.string.onb_preset_full_title
     ),
     STUDENT_LEARNER(
         "وضع الطالب والمتعلم",
         "الخط الزمني + بومودورو + الأهداف + مصادر التعلم + الدفتر",
-        "Student & Self-Learner"
+        "Student & Self-Learner",
+        com.wateera.app.R.string.onb_preset_student_title
     ),
     CUSTOM(
         "تخصيص يدوي",
         "اختار كل ميزة على مزاجك",
-        "Custom"
+        "Custom",
+        com.wateera.app.R.string.preset_custom_title
     );
 
     fun enabledSet(): Set<WateeraFeature> = when (this) {
