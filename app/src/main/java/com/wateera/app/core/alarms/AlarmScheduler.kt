@@ -90,16 +90,25 @@ class RescheduleAlarmsWorker @dagger.assisted.AssistedInject constructor(
 ) : androidx.work.CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         return runCatching {
-            val prefs = kotlinx.coroutines.flow.firstOrNull(preferencesRepository.preferences) ?: return Result.success()
+            val prefs = preferencesRepository.preferences.firstOrNull() ?: return Result.success()
+            val today = LocalDate.now()
             val prayers = com.wateera.app.core.prayer.PrayerEngine.calculate(
-                date = LocalDate.now(),
+                date = today,
                 latitude = prefs.latitude,
                 longitude = prefs.longitude,
                 timeZoneId = prefs.timeZoneId,
                 method = prefs.calculationMethod,
                 hanafiAsr = prefs.hanafiAsr
             )
-            alarmScheduler.scheduleDailyPrayers(prayers, prefs.preAdhanMinutes)
+            val tomorrowPrayers = com.wateera.app.core.prayer.PrayerEngine.calculate(
+                date = today.plusDays(1),
+                latitude = prefs.latitude,
+                longitude = prefs.longitude,
+                timeZoneId = prefs.timeZoneId,
+                method = prefs.calculationMethod,
+                hanafiAsr = prefs.hanafiAsr
+            )
+            alarmScheduler.scheduleDailyPrayers(prayers, prefs.preAdhanMinutes, tomorrowPrayers)
             Result.success()
         }.getOrElse { Result.retry() }
     }
