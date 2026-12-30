@@ -1,5 +1,13 @@
 # سجل تحديثات وَتيرة (Wateera)
 
+## v4.1.0 — Feature-First Architecture & Unified Design System
+### 🏗️ إعادة هيكلة نظيفة على 3 commits متكاملة
+- **نظام التصميم الموحّد (`core/designsystem/WateeraDesignSystem.kt`):** إضافة مكونات Material 3 Expressive Pro الموحّدة (`WateeraScreenScaffold` بهامش سفلي تلقائي `116.dp`، `WateeraHeroCard` بزاوية `26.dp`، `WateeraTonalCard` بزاوية `20.dp` بدون حدود ثقيلة، و`WateeraSectionHeader`).
+- **فحص تلقائي للترجمة في السحابة (`scripts/check_i18n.py`):** التحقق من صحة XML وتطابق **100% (364 مفتاحاً × 7 لغات)** داخل GitHub Actions قبل البناء، مع ربط `ThemeMode` و`FeatureGroup` و`FeaturePreset` و`AmbientTrack` و`OemBatteryHelper` بمفاتيح `@StringRes`.
+- **تقسيم الـ ViewModels إلى وحدات مستقلة + `TodayDateProvider`:** إنشاء `AppShellViewModel`، `TodayViewModel`، `RhythmViewModel`، `GrowthViewModel`، `StudioViewModel`، و`OnboardingViewModel` تشترك جميعها في `TodayDateProvider` لتحديث منتصف الليل التلقائي.
+- **تفكيك شاشة الإعدادات تحت `feature/studio/`:** فصل `StudioScreen`، `FeaturesSubScreen`، `AppearanceSubScreen`، `PrayerSubScreen`، و`SecuritySubScreen` بمظهر tonal موحّد مع بقاء جميع الميزات الـ 8 ووضع `Hub / Accordions / Bento` وسجل التغييرات الآمن وGoogle Sign-In وقفل البصمة وكونسول المطور (`yousefzaky25@gmail.com`).
+- **التحقق من الروابط الشاملة:** البحث الشامل يفتح التبويب الفرعي مباشرة، زر التركيز على بطاقة المهمة يربط بالبومودورو، المهام المتكررة تولّد النسخة القادمة داخل `withTransaction`، 4 ويدجت Glance تتحدث تلقائياً، و`QuickAddActivity` ينتظر الحفظ في Room قبل الإغلاق.
+
 ## v4.0.0 — Wateera Expressive Pro
 ### 🌐 لغة متسقة 100% وBiDi نظيف
 - إضافة **126 مفتاحاً جديداً** ليصل الإجمالي إلى **351 مفتاحاً متطابقاً 100%** في اللغات السبع (`values`, `values-ar`, `values-ar-rEG`, `values-fr`, `values-id`, `values-tr`, `values-ur`).
