@@ -149,7 +149,7 @@
     <string name="studio_sig_debug">نسخة تطوير (Debug Build)</string>
     <string name="studio_sig_mismatch">تحذير: توقيع التطبيق لا يطابق الإصدار الرسمي</string>
     <string name="studio_drive_title">حساب Google ومزامنة Drive</string>
-    <string name="studio_drive_sub">مجانية 100% • مجلد Wateera Backups</string>
+    <string name="studio_drive_sub" formatted="false">مجانية 100% • مجلد Wateera Backups</string>
     <string name="studio_drive_desc">سجّل الدخول بضغطة واحدة بحساب Gmail على موبايلك (أو عبر المتصفح تلقائياً لو مفيش حساب). كل النسخ محفوظة مشفّرة.</string>
     <string name="studio_drive_signin_google">تسجيل الدخول بحساب Google</string>
     <string name="studio_master_title">لوحة الماستر — الأجهزة المسجلة</string>
@@ -217,7 +217,7 @@
     <string name="onb_size_large">كبير</string>
     <string name="onb_size_xlarge">أكبر</string>
     <string name="onb_prayer_title">إعدادات الصلاة والتنبيهات</string>
-    <string name="onb_prayer_sub">اختار مدينتك لحساب مواقيت الصلاة والقبلة 100% أوفلاين بدون إنترنت.</string>
+    <string name="onb_prayer_sub" formatted="false">اختار مدينتك لحساب مواقيت الصلاة والقبلة 100% أوفلاين بدون إنترنت.</string>
 
     <string name="widget_today_header">وَتيرة • %1$d/%2$d</string>
     <string name="widget_quick_add_btn">+ إضافة</string>

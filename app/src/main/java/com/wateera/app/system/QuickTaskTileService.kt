@@ -34,11 +34,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.wateera.app.R
 import com.wateera.app.core.theme.WateeraTheme
-import com.wateera.app.ui.WateeraViewModel
+import com.wateera.app.feature.today.TodayViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
 class QuickTaskTileService : TileService() {
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
         val intent = Intent(this, QuickAddActivity::class.java).apply {
@@ -56,7 +57,7 @@ class QuickTaskTileService : TileService() {
 
 @AndroidEntryPoint
 class QuickAddActivity : AppCompatActivity() {
-    private val viewModel: WateeraViewModel by viewModels()
+    private val viewModel: TodayViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

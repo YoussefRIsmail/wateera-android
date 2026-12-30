@@ -13,12 +13,13 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Release tag (e.g., v2.2.1)"
+        description: "Release tag (e.g., v4.2.0)"
         type: string
         default: ""
 
+# Least-privilege default: read-only contents for verification & builds.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify-and-build:
@@ -63,38 +64,47 @@ jobs:
           if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
             echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
             echo "SIGNING_KEYSTORE_PATH=$(pwd)/app/release.keystore" >> $GITHUB_ENV
+            echo "HAS_RELEASE_KEYSTORE=true" >> $GITHUB_ENV
             echo "Decoded release keystore."
           elif [[ "${{ github.ref }}" == refs/tags/v* ]] || [ "${{ inputs.create_release }}" = "true" ]; then
             echo "::error::SIGNING_KEYSTORE_BASE64 is required for official v* tag releases. Refusing to ship an unsigned or debug-signed APK."
             exit 1
           else
-            echo "::warning::SIGNING_KEYSTORE_BASE64 not set; falling back to debug signing for non-release build."
+            echo "HAS_RELEASE_KEYSTORE=false" >> $GITHUB_ENV
+            echo "::notice::SIGNING_KEYSTORE_BASE64 not available in this context (e.g. fork PR); building debug variant only."
           fi
 
-      - name: Validate i18n strings.xml parity
+      - name: Validate i18n strings.xml & placeholder parity
         run: python3 scripts/check_i18n.py
 
-      - name: Run Android Lint
+      - name: Run Blocking Android Lint
         run: ./gradlew lintDebug --no-daemon
 
       - name: Run Unit Tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
-      - name: Build Debug & Release APKs
+      - name: Build Debug & Signed Release APKs
         env:
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleDebug assembleRelease --no-daemon
+        run: |
+          if [ "$HAS_RELEASE_KEYSTORE" = "true" ]; then
+            ./gradlew assembleDebug assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
-      - name: Upload Lint & Test Reports
+      - name: Upload Lint, Schema & Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Wateera-Quality-Reports
           path: |
             app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
             app/build/reports/tests/testDebugUnitTest/
+            app/schemas/
           retention-days: 14
 
       - name: Upload Debug APK Artifact
@@ -105,25 +115,55 @@ jobs:
           retention-days: 30
 
       - name: Upload Release APK Artifact
+        if: env.HAS_RELEASE_KEYSTORE == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Wateera-Release-APK
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
+  publish-release:
+    name: Verify Signature & Publish GitHub Release
+    needs: verify-and-build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Signed Release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Wateera-Release-APK
+          path: release-apk
+
+      - name: Verify Signed Release APK Integrity
+        run: |
+          APK_FILE=$(ls release-apk/*release*.apk | head -n 1)
+          if [ -z "$APK_FILE" ] || [ ! -s "$APK_FILE" ]; then
+            echo "::error::Signed release APK missing or empty!"
+            exit 1
+          fi
+          echo "Verified release APK: $APK_FILE ($(wc -c < "$APK_FILE") bytes)"
+          # Ensure no debug APK leaked into release folder
+          if ls release-apk/*debug*.apk >/dev/null 2>&1; then
+            echo "::error::Debug APK detected in release output! Aborting."
+            exit 1
+          fi
+
       - name: Extract User-Friendly Arabic Release Notes
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
         run: |
           awk '/^## v/{if(found) exit; found=1} found' CHANGELOG_AR.md > release_notes.md
           if [ ! -s release_notes.md ]; then echo "تحديث جديد لتحسين الأداء والاستقرار في تطبيق وتيرة." > release_notes.md; fi
 
-      - name: Publish GitHub Release (on v* tag or manual dispatch)
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
           name: "Wateera ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}"
           body_path: release_notes.md
-          generate_release_notes: false
-          files: |
-            app/build/outputs/apk/release/*.apk
+          files: release-apk/*release*.apk
+          draft: false
+          prerelease: false

@@ -20,7 +20,7 @@ import androidx.room.RoomDatabase
         AnnouncementEntity::class
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class WateeraDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao

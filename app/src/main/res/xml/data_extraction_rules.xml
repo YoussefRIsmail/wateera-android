@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="wateera_tink_prefs.xml" />
+        <exclude domain="sharedpref" path="wateera_auth_tink_prefs.xml" />
+        <exclude domain="sharedpref" path="wateera_auth_encrypted.xml" />
+        <exclude domain="sharedpref" path="wateera_field_cipher_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

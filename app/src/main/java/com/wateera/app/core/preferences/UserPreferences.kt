@@ -228,7 +228,7 @@ class PreferencesRepository @Inject constructor(
             excusedPauseActive = p[Keys.EXCUSED_PAUSE] ?: false,
             deviceId = p[Keys.DEVICE_ID] ?: "",
             googleAccountEmail = p[Keys.GOOGLE_EMAIL] ?: "",
-            googleDriveToken = p[Keys.GOOGLE_TOKEN] ?: "",
+            googleDriveToken = "",
             autoCheckUpdates = p[Keys.AUTO_UPDATE] ?: true,
             announcementsEnabled = p[Keys.ANNOUNCEMENTS_ENABLED] ?: true,
             seenAnnouncementIds = p[Keys.SEEN_ANNOUNCEMENTS] ?: emptySet(),
@@ -254,6 +254,7 @@ class PreferencesRepository @Inject constructor(
     suspend fun ensureDeviceId(): String {
         var id = ""
         dataStore.edit {
+            it.remove(Keys.GOOGLE_TOKEN) // Scrub any historical plaintext token on startup
             val current = it[Keys.DEVICE_ID]
             if (current.isNullOrBlank()) {
                 id = java.util.UUID.randomUUID().toString()
@@ -265,14 +266,19 @@ class PreferencesRepository @Inject constructor(
         return id
     }
 
-    suspend fun setGoogleDriveAccount(email: String, token: String) = dataStore.edit {
+    /**
+     * Stores ONLY the non-secret signed-in display email in DataStore and scrubs any legacy
+     * plaintext `google_drive_token` entry. OAuth tokens live exclusively in Tink-encrypted WateeraAuthManager.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    suspend fun setGoogleDriveAccount(email: String, token: String = "") = dataStore.edit {
         it[Keys.GOOGLE_EMAIL] = email.trim()
-        it[Keys.GOOGLE_TOKEN] = token.trim()
+        it.remove(Keys.GOOGLE_TOKEN)
     }
 
     suspend fun clearGoogleDriveAccount() = dataStore.edit {
         it[Keys.GOOGLE_EMAIL] = ""
-        it[Keys.GOOGLE_TOKEN] = ""
+        it.remove(Keys.GOOGLE_TOKEN)
     }
 
     suspend fun setAutoCheckUpdates(enabled: Boolean) = dataStore.edit { it[Keys.AUTO_UPDATE] = enabled }

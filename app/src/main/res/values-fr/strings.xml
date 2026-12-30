@@ -149,7 +149,7 @@
     <string name="studio_sig_debug">Debug build</string>
     <string name="studio_sig_mismatch">Warning: app signature does not match official release</string>
     <string name="studio_drive_title">Google Account &amp; Drive Sync</string>
-    <string name="studio_drive_sub">100% free • Private Wateera Backups folder</string>
+    <string name="studio_drive_sub" formatted="false">100% free • Private Wateera Backups folder</string>
     <string name="studio_drive_desc">Sign in with one tap using your Gmail account (or via browser PKCE automatically). All backups are encrypted.</string>
     <string name="studio_drive_signin_google">Sign in with Google</string>
     <string name="studio_master_title">Master Panel — Registered Devices</string>
@@ -217,7 +217,7 @@
     <string name="onb_size_large">Large</string>
     <string name="onb_size_xlarge">Extra large</string>
     <string name="onb_prayer_title">Prayer &amp; Reminders</string>
-    <string name="onb_prayer_sub">Pick your city for 100% offline prayer times and Qibla direction.</string>
+    <string name="onb_prayer_sub" formatted="false">Pick your city for 100% offline prayer times and Qibla direction.</string>
 
     <string name="widget_today_header">Wateera • %1$d/%2$d</string>
     <string name="widget_quick_add_btn">+ Add</string>

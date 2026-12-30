@@ -72,12 +72,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Fail-closed: NEVER assign debug signingConfig to release builds.
             val releaseSign = signingConfigs.findByName("release")
             if (releaseSign != null) {
                 signingConfig = releaseSign
-            } else {
-                logger.warn("WARNING: Release keystore not configured (SIGNING_KEYSTORE_PATH missing or invalid). Falling back to debug signing — do NOT publish this APK as an official release!")
-                signingConfig = signingConfigs.getByName("debug")
             }
         }
         debug {
@@ -98,9 +96,11 @@ android {
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
+        checkReleaseBuilds = false
         warningsAsErrors = false
         htmlReport = true
+        xmlReport = true
     }
 
     packaging {
@@ -129,6 +129,22 @@ composeCompiler {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.generateKotlin", "true")
+}
+
+gradle.taskGraph.whenReady {
+    val requiresReleaseKeystore = allTasks.any { task ->
+        task.project == project && (
+            task.name.equals("assembleRelease", ignoreCase = true) ||
+                task.name.equals("packageRelease", ignoreCase = true) ||
+                task.name.equals("bundleRelease", ignoreCase = true)
+            )
+    }
+    if (requiresReleaseKeystore && android.signingConfigs.findByName("release") == null) {
+        throw GradleException(
+            "Fail-closed release guardrail: SIGNING_KEYSTORE_PATH is missing or invalid. " +
+                "Refusing to produce an unsigned or debug-signed release artifact."
+        )
+    }
 }
 
 dependencies {

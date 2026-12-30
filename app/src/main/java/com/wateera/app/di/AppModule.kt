@@ -17,6 +17,7 @@ import com.wateera.app.core.database.RoadmapDao
 import com.wateera.app.core.database.SearchDao
 import com.wateera.app.core.database.TaskDao
 import com.wateera.app.core.database.WateeraDatabase
+import com.wateera.app.core.database.WateeraMigrations
 import com.wateera.app.core.database.WorshipDao
 import dagger.Module
 import dagger.Provides
@@ -26,39 +27,6 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 private val Context.wateeraDataStore: DataStore<Preferences> by preferencesDataStore(name = "wateera_preferences")
-
-private val MIGRATION_1_2 = object : Migration(1, 2) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS `announcements` (
-                `id` TEXT NOT NULL,
-                `title` TEXT NOT NULL,
-                `body` TEXT NOT NULL,
-                `actionLabel` TEXT NOT NULL,
-                `actionUrl` TEXT NOT NULL,
-                `createdAt` TEXT NOT NULL,
-                `receivedAt` INTEGER NOT NULL,
-                PRIMARY KEY(`id`)
-            )
-            """.trimIndent()
-        )
-    }
-}
-
-private val MIGRATION_2_3 = object : Migration(2, 3) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_tasks_deletedAt` ON `tasks` (`deletedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_tasks_scheduledEpochDay` ON `tasks` (`scheduledEpochDay`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_deletedAt` ON `notes` (`deletedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_dailyEpochDay` ON `notes` (`dailyEpochDay`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_updatedAt` ON `notes` (`updatedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habits_deletedAt` ON `habits` (`deletedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_roadmaps_deletedAt` ON `roadmaps` (`deletedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_learning_resources_deletedAt` ON `learning_resources` (`deletedAt`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_countdowns_deletedAt` ON `countdowns` (`deletedAt`)")
-    }
-}
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -72,8 +40,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): WateeraDatabase =
         Room.databaseBuilder(context, WateeraDatabase::class.java, "wateera.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-            .fallbackToDestructiveMigration(dropAllTables = false)
+            .addMigrations(*WateeraMigrations.ALL)
             .build()
 
     @Provides fun provideTaskDao(db: WateeraDatabase): TaskDao = db.taskDao()
