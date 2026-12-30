@@ -117,4 +117,6 @@
     <string name="settings_cat_appearance_desc">الألوان وSoft Dark والخطوط وحجم النص</string>
     <string name="settings_cat_prayer_desc">اللغة واللهجة والمدينة وموثوقية التنبيهات</string>
     <string name="settings_cat_security_desc">البصمة وDrive والتحديثات وحقوق الملكية</string>
+
+    <string name="back_press_again_to_exit">اضغط رجوع مرة أخرى للخروج من وتيرة</string>
 </resources>

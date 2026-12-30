@@ -270,10 +270,57 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 var activeTab by remember { mutableStateOf(WateeraTab.TODAY) }
-                if (activeTab !in enabledTabs) activeTab = WateeraTab.TODAY
+                val tabBackStack = remember { androidx.compose.runtime.mutableStateListOf<WateeraTab>() }
+                if (activeTab !in enabledTabs) {
+                    activeTab = WateeraTab.TODAY
+                    tabBackStack.clear()
+                }
                 var showQuickAdd by remember { mutableStateOf(false) }
                 var showVoiceRamble by remember { mutableStateOf(false) }
                 var showSearchSheet by remember { mutableStateOf(false) }
+                var lastBackPressMs by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                val exitConfirmText = stringResource(R.string.back_press_again_to_exit)
+
+                fun navigateToTab(target: WateeraTab) {
+                    if (target == activeTab) return
+                    if (target == WateeraTab.TODAY) {
+                        tabBackStack.clear()
+                    } else {
+                        tabBackStack.remove(activeTab)
+                        tabBackStack.add(activeTab)
+                    }
+                    activeTab = target
+                }
+
+                // Step-by-step back navigation: sheets -> tab history -> TODAY -> double-back exit
+                androidx.activity.compose.BackHandler(enabled = true) {
+                    when {
+                        showVoiceRamble -> showVoiceRamble = false
+                        showQuickAdd -> showQuickAdd = false
+                        showSearchSheet -> showSearchSheet = false
+                        tabBackStack.isNotEmpty() -> {
+                            val prev = tabBackStack.removeAt(tabBackStack.lastIndex)
+                            activeTab = if (prev in enabledTabs) prev else WateeraTab.TODAY
+                        }
+                        activeTab != WateeraTab.TODAY -> {
+                            activeTab = WateeraTab.TODAY
+                        }
+                        else -> {
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (now - lastBackPressMs <= 2000L) {
+                                finish()
+                            } else {
+                                lastBackPressMs = now
+                                android.widget.Toast.makeText(
+                                    this@MainActivity,
+                                    exitConfirmText,
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                }
+
                 val prayerTimes = remember(prefs.latitude, prefs.longitude, prefs.calculationMethod, prefs.hanafiAsr) {
                     viewModel.computeTodayPrayers(prefs)
                 }
@@ -414,7 +461,8 @@ class MainActivity : AppCompatActivity() {
                             items = floatingItems,
                             selectedId = activeTab.name,
                             onSelect = { id ->
-                                activeTab = WateeraTab.entries.firstOrNull { it.name == id } ?: WateeraTab.TODAY
+                                val target = WateeraTab.entries.firstOrNull { it.name == id } ?: WateeraTab.TODAY
+                                navigateToTab(target)
                             },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)

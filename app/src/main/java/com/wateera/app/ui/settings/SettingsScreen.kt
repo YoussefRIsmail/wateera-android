@@ -261,6 +261,17 @@ fun SettingsScreen(
         else -> layoutStyle.ordinal
     }
 
+    // Intercept system back cleanly: sub-page -> overview, accordion -> collapse, search -> clear
+    androidx.activity.compose.BackHandler(
+        enabled = showingDetail || expandedAccordion != -1 || searchQuery.isNotEmpty()
+    ) {
+        when {
+            showingDetail -> showingDetail = false
+            expandedAccordion != -1 -> expandedAccordion = -1
+            searchQuery.isNotEmpty() -> searchQuery = ""
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()

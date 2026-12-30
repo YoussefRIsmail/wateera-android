@@ -117,4 +117,6 @@
     <string name="settings_cat_appearance_desc">Themes, Soft Dark, bilingual fonts &amp; text size</string>
     <string name="settings_cat_prayer_desc">App language, prayer city &amp; alert reliability</string>
     <string name="settings_cat_security_desc">Biometrics, Drive backup, updates &amp; ownership</string>
+
+    <string name="back_press_again_to_exit">Wateera\'dan çıkmak için tekrar geri basın</string>
 </resources>
