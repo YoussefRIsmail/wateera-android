@@ -161,10 +161,15 @@ fun RhythmScreen(
 @Composable
 private fun DigitalTasbeehPane() {
     val haptic = LocalHapticFeedback.current
-    val phrases = remember {
-        listOf("سبحان الله", "الحمد لله", "الله أكبر", "أستغفر الله", "لا إله إلا الله")
-    }
-    var selectedPhrase by remember { mutableStateOf(phrases.first()) }
+    val phrases = listOf(
+        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_phrase_1),
+        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_phrase_2),
+        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_phrase_3),
+        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_phrase_4),
+        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_phrase_5)
+    )
+    var selectedPhraseIdx by remember { mutableIntStateOf(0) }
+    val selectedPhrase = phrases.getOrElse(selectedPhraseIdx) { phrases.first() }
     var count by remember { mutableIntStateOf(0) }
     var target by remember { mutableIntStateOf(33) }
 
@@ -207,10 +212,10 @@ private fun DigitalTasbeehPane() {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                     ) {
-                        phrases.take(3).forEach { p ->
+                        phrases.take(3).forEachIndexed { idx, p ->
                             FilterChip(
-                                selected = selectedPhrase == p,
-                                onClick = { selectedPhrase = p; count = 0 },
+                                selected = selectedPhraseIdx == idx,
+                                onClick = { selectedPhraseIdx = idx; count = 0 },
                                 label = { Text(p, maxLines = 1, softWrap = false) }
                             )
                         }
@@ -219,10 +224,11 @@ private fun DigitalTasbeehPane() {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                     ) {
-                        phrases.drop(3).forEach { p ->
+                        phrases.drop(3).forEachIndexed { offset, p ->
+                            val idx = 3 + offset
                             FilterChip(
-                                selected = selectedPhrase == p,
-                                onClick = { selectedPhrase = p; count = 0 },
+                                selected = selectedPhraseIdx == idx,
+                                onClick = { selectedPhraseIdx = idx; count = 0 },
                                 label = { Text(p, maxLines = 1, softWrap = false) }
                             )
                         }

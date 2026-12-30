@@ -386,14 +386,10 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (layoutStyle == SettingsLayoutStyle.ACCORDION) {
-                            item {
-                                SettingsSearchBar(
+                            item(key = "accordion_search_layout") {
+                                SettingsSearchAndLayoutRow(
                                     query = searchQuery,
-                                    onQueryChange = { searchQuery = it }
-                                )
-                            }
-                            item {
-                                SettingsLayoutStylePicker(
+                                    onQueryChange = { searchQuery = it },
                                     selected = layoutStyle,
                                     onSelect = { style ->
                                         showingDetail = false
@@ -433,6 +429,12 @@ fun SettingsScreen(
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf(FeaturePreset.CALM_MINIMALIST, FeaturePreset.FULL_POWER, FeaturePreset.STUDENT_LEARNER).forEach { preset ->
                                         val isSelected = flags.activePreset == preset
+                                        val presetLabelRes = when (preset) {
+                                            FeaturePreset.CALM_MINIMALIST -> R.string.onb_preset_calm_title
+                                            FeaturePreset.FULL_POWER -> R.string.onb_preset_full_title
+                                            FeaturePreset.STUDENT_LEARNER -> R.string.onb_preset_student_title
+                                            FeaturePreset.CUSTOM -> R.string.settings_tab_features
+                                        }
                                         FilterChip(
                                             selected = isSelected,
                                             onClick = { viewModel.applyPreset(preset) },
@@ -445,7 +447,14 @@ fun SettingsScreen(
                                                     )
                                                 }
                                             } else null,
-                                            label = { Text(preset.titleArEg, maxLines = 1, softWrap = false, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                            label = {
+                                                Text(
+                                                    stringResource(presetLabelRes),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                                )
+                                            },
                                             border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
                                                 enabled = true,
                                                 selected = isSelected,
@@ -463,17 +472,24 @@ fun SettingsScreen(
                     FeatureGroup.entries.forEach { group ->
                         val itemsInGroup = WateeraFeature.entries.filter { it.group == group }
                         item(key = group.name) {
+                            val groupTitle = if (isSettingsRtl) group.titleAr else group.titleEn
                             WateeraCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(group.titleArEg, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    Text(groupTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     itemsInGroup.forEach { feature ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(Modifier.weight(1f)) {
-                                                Text(feature.labelArEg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                                Text(feature.descArEg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(
+                                                    if (isSettingsRtl) feature.labelArEg else feature.labelEn,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                                if (isSettingsRtl) {
+                                                    Text(feature.descArEg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
                                             }
                                             com.wateera.app.ui.components.WateeraSwitch(
                                                 checked = flags.isEnabled(feature),
@@ -550,10 +566,16 @@ fun SettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     ThemeMode.entries.forEach { mode ->
+                                        val modeLabelRes = when (mode) {
+                                            ThemeMode.SYSTEM -> R.string.theme_mode_system
+                                            ThemeMode.LIGHT -> R.string.theme_mode_light
+                                            ThemeMode.SOFT_DARK -> R.string.theme_mode_soft_dark
+                                            ThemeMode.SOFT_OBSIDIAN -> R.string.theme_mode_soft_obsidian
+                                        }
                                         FilterChip(
                                             selected = prefs.themeMode == mode,
                                             onClick = { viewModel.setThemeMode(mode) },
-                                            label = { Text(mode.labelAr, maxLines = 1, softWrap = false) }
+                                            label = { Text(stringResource(modeLabelRes), maxLines = 1, softWrap = false) }
                                         )
                                     }
                                 }
@@ -569,7 +591,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    // Instant Language Switcher Card (ar-EG, ar, en, System)
+                    // Instant Language Switcher Card (Single source of truth for all 7 languages + System)
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -583,12 +605,14 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                val activeAppTag = remember(prefs.appLanguageTag, prefs.useSystemLocale) {
+                                val configLocaleTag = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.toLanguageTag().orEmpty()
+                                val activeAppTag = remember(prefs.appLanguageTag, prefs.useSystemLocale, configLocaleTag) {
                                     val systemLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
                                     when {
                                         prefs.useSystemLocale -> ""
                                         !systemLocales.isEmpty -> systemLocales.toLanguageTags().substringBefore(",")
-                                        else -> prefs.appLanguageTag.ifBlank { prefs.localeMode.tag }
+                                        prefs.appLanguageTag.isNotBlank() -> prefs.appLanguageTag
+                                        else -> configLocaleTag
                                     }
                                 }
                                 val languageOptions = remember {
@@ -775,13 +799,21 @@ fun SettingsScreen(
                                     }
                                 }
 
-                                Text(
-                                    stringResource(
-                                        R.string.studio_text_size,
-                                        com.wateera.app.core.locale.LocaleHelper.ltrIsolate("$scalePct%")
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            R.string.studio_text_size,
+                                            com.wateera.app.core.locale.LocaleHelper.ltrIsolate("$scalePct%")
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                                 Slider(
                                     value = prefs.fontScalePercent.coerceIn(0.85f, 1.25f),
                                     onValueChange = { viewModel.setFontScalePercent(it) },
@@ -792,22 +824,11 @@ fun SettingsScreen(
                     }
                 }
 
-                2 -> { // Language, Prayer City & Battery Reliability
+                2 -> { // Prayer City, Hijri Offset & Battery Reliability (single language switcher lives in Appearance)
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(stringResource(R.string.studio_language_header), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    AppLocaleMode.entries.forEach { m ->
-                                        FilterChip(
-                                            selected = prefs.localeMode == m,
-                                            onClick = { viewModel.setLocale(m) },
-                                            label = { Text(m.label, maxLines = 1) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                                Text(stringResource(R.string.studio_hijri_offset, prefs.hijriOffsetDays))
+                                Text(stringResource(R.string.studio_hijri_offset, prefs.hijriOffsetDays), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Slider(value = prefs.hijriOffsetDays.toFloat(), onValueChange = { viewModel.setHijriOffset(it.toInt()) }, valueRange = -2f..2f, steps = 3)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.studio_hanafi_asr))
@@ -817,31 +838,39 @@ fun SettingsScreen(
                         }
                     }
                     item {
+                        val mfr = remember { Build.MANUFACTURER.lowercase() }
+                        val (oemTitleRes, oemAdviceRes) = when {
+                            "xiaomi" in mfr || "redmi" in mfr || "poco" in mfr -> R.string.oem_xiaomi_title to R.string.oem_xiaomi_advice
+                            "samsung" in mfr -> R.string.oem_samsung_title to R.string.oem_samsung_advice
+                            "oppo" in mfr || "realme" in mfr || "oneplus" in mfr -> R.string.oem_oppo_title to R.string.oem_oppo_advice
+                            else -> R.string.oem_generic_title to R.string.oem_generic_advice
+                        }
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.BatteryAlert, contentDescription = null, tint = semantics.warning)
                                     Spacer(Modifier.width(8.dp))
-                                    Text(oemTitle, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(oemTitleRes), fontWeight = FontWeight.Bold)
                                 }
-                                Text(oemAdvice, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(oemAdviceRes), style = MaterialTheme.typography.bodySmall)
                                 Text(stringResource(R.string.studio_alarms_battery_status, stringResource(if (exactOk) R.string.studio_status_on else R.string.studio_status_off), stringResource(if (batteryOk) R.string.studio_status_on else R.string.studio_status_off)), style = MaterialTheme.typography.labelSmall)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                         OutlinedButton(onClick = {
                                             runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
-                                        }) { Text(stringResource(R.string.studio_alarm_permission_btn)) }
+                                        }) { Text(stringResource(R.string.studio_alarm_permission_btn), maxLines = 1, softWrap = false) }
                                     }
                                     OutlinedButton(onClick = {
                                         runCatching {
                                             context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                                         }
-                                    }) { Text(stringResource(R.string.studio_battery_settings_btn)) }
+                                    }) { Text(stringResource(R.string.studio_battery_settings_btn), maxLines = 1, softWrap = false) }
                                 }
                             }
                         }
                     }
                     items(CityCatalog.cities.take(10), key = { it.nameEn }) { city ->
+                        val isCitySelected = city.nameAr == prefs.cityName || city.nameEn.equals(prefs.cityName, ignoreCase = true)
                         WateeraCard(
                             modifier = Modifier.fillMaxWidth().clickable { viewModel.setCity(city) }
                         ) {
@@ -849,8 +878,11 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(city.nameAr, fontWeight = if (city.nameAr == prefs.cityName) FontWeight.Bold else FontWeight.Normal)
-                                if (city.nameAr == prefs.cityName) Text("✓", color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    if (isSettingsRtl) city.nameAr else city.nameEn,
+                                    fontWeight = if (isCitySelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                                if (isCitySelected) Text("✓", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

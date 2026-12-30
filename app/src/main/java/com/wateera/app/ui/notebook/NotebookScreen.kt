@@ -70,9 +70,16 @@ fun NotebookScreen(
     onSaveNote: (NoteEntity, List<NoteBlock>) -> Unit,
     onDeleteNote: (String) -> Unit,
     onGetOrCreateDailyNote: suspend () -> NoteEntity,
-    onExportNote: (android.content.Context, NoteEntity, Boolean) -> Unit
+    onExportNote: (android.content.Context, NoteEntity, Boolean) -> Unit,
+    onEditingChanged: (Boolean) -> Unit = {}
 ) {
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+    androidx.compose.runtime.LaunchedEffect(editingNote != null) {
+        onEditingChanged(editingNote != null)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { onEditingChanged(false) }
+    }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -102,36 +109,49 @@ fun NotebookScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "notebook_header") {
+            val newNoteDefault = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_new_default)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("الدفتر الذكي", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_header_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (flags.isEnabled(WateeraFeature.DAILY_NOTES_BACKLINKS)) {
                         IconButton(onClick = {
                             scope.launch { editingNote = onGetOrCreateDailyNote() }
                         }) {
-                            Icon(Icons.Default.Today, contentDescription = "ملاحظة اليوم")
+                            Icon(
+                                Icons.Default.Today,
+                                contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_daily_desc)
+                            )
                         }
                     }
                     Button(onClick = {
-                        editingNote = NoteEntity(title = "ملاحظة جديدة")
+                        editingNote = NoteEntity(title = newNoteDefault)
                     }) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("جديدة")
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_new_btn),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
         }
 
-        items(notes, key = { it.id }) { note ->
+        items(notes, key = { it.id }, contentType = { "note" }) { note ->
             WateeraCard(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .clickable { editingNote = note }
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
@@ -172,6 +192,7 @@ private fun NoteBlockEditor(
     var title by remember { mutableStateOf(note.title) }
     var category by remember { mutableStateOf(note.category) }
     val blocks = remember { mutableStateListOf<NoteBlock>().apply { addAll(initialBlocks) } }
+    val untitledLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_untitled)
 
     Column(
         modifier = Modifier
@@ -187,19 +208,28 @@ private fun NoteBlockEditor(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.onb_back)
+                )
             }
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onExportMd) {
-                    Icon(Icons.Default.Description, contentDescription = "تصدير Markdown")
+                    Icon(
+                        Icons.Default.Description,
+                        contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_export_md)
+                    )
                 }
                 IconButton(onClick = onExportPdf) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = "تصدير PDF")
+                    Icon(
+                        Icons.Default.PictureAsPdf,
+                        contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_export_pdf)
+                    )
                 }
                 Button(onClick = {
-                    onSave(note.copy(title = title.ifBlank { "بدون عنوان" }, category = category), blocks.toList())
+                    onSave(note.copy(title = title.ifBlank { untitledLabel }, category = category), blocks.toList())
                 }) {
-                    Text("حفظ")
+                    Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.common_save))
                 }
             }
         }
@@ -210,27 +240,26 @@ private fun NoteBlockEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            label = { Text("العنوان") },
+            label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_title_label)) },
             shape = RoundedCornerShape(16.dp),
             singleLine = true
         )
         Spacer(Modifier.height(8.dp))
 
         // Add Block Toolbar
+        val blockOptions = listOf(
+            com.wateera.app.R.string.note_block_paragraph to NoteBlockType.PARAGRAPH,
+            com.wateera.app.R.string.note_block_heading to NoteBlockType.HEADING_2,
+            com.wateera.app.R.string.note_block_checklist to NoteBlockType.CHECKLIST,
+            com.wateera.app.R.string.note_block_bullet to NoteBlockType.BULLET,
+            com.wateera.app.R.string.note_block_callout to NoteBlockType.CALLOUT,
+            com.wateera.app.R.string.note_block_code to NoteBlockType.CODE
+        )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(
-                listOf(
-                    "فقرة" to NoteBlockType.PARAGRAPH,
-                    "عنوان" to NoteBlockType.HEADING_2,
-                    "قائمة مهام" to NoteBlockType.CHECKLIST,
-                    "نقطة" to NoteBlockType.BULLET,
-                    "ملاحظة" to NoteBlockType.CALLOUT,
-                    "كود" to NoteBlockType.CODE
-                )
-            ) { (label, type) ->
+            items(blockOptions, key = { it.second.name }) { (labelRes, type) ->
                 AssistChip(
                     onClick = {
                         blocks.add(
@@ -241,7 +270,7 @@ private fun NoteBlockEditor(
                             )
                         )
                     },
-                    label = { Text("+ $label") }
+                    label = { Text("+ ${androidx.compose.ui.res.stringResource(labelRes)}", maxLines = 1, softWrap = false) }
                 )
             }
         }
@@ -249,7 +278,7 @@ private fun NoteBlockEditor(
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 80.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp)
         ) {
             items(blocks.indices.toList(), key = { blocks[it].id }) { idx ->
                 val block = blocks[idx]
@@ -260,6 +289,20 @@ private fun NoteBlockEditor(
                         val firstLetter = block.content.firstOrNull { it.isLetter() }
                         if (firstLetter != null && firstLetter in '\u0000'..'\u007F') LayoutDirection.Ltr else LayoutDirection.Rtl
                     }
+                }
+                val blockTypeLabel = when (block.type) {
+                    NoteBlockType.PARAGRAPH -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_paragraph)
+                    NoteBlockType.HEADING_1, NoteBlockType.HEADING_2 -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_heading)
+                    NoteBlockType.CHECKLIST -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_checklist)
+                    NoteBlockType.BULLET -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_bullet)
+                    NoteBlockType.CALLOUT -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_callout)
+                    NoteBlockType.CODE -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_block_code)
+                    else -> block.type.name
+                }
+                val blockDirLabel = when (block.direction) {
+                    BlockDirection.AUTO -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_dir_auto)
+                    BlockDirection.RTL -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_dir_rtl)
+                    BlockDirection.LTR -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.note_dir_ltr)
                 }
                 WateeraCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -275,7 +318,7 @@ private fun NoteBlockEditor(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(block.type.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(blockTypeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (perBlockRtlEnabled) {
                                     TextButton(onClick = {
@@ -286,7 +329,7 @@ private fun NoteBlockEditor(
                                         }
                                         blocks[idx] = block.copy(direction = nextDir)
                                     }) {
-                                        Text(block.direction.name, style = MaterialTheme.typography.labelSmall)
+                                        Text(blockDirLabel, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                                 IconButton(

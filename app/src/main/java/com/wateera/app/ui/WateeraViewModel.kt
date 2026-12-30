@@ -580,7 +580,7 @@ class WateeraViewModel @Inject constructor(
     fun addTasksBatch(tasks: List<TaskEntity>) {
         viewModelScope.launch {
             tasks.forEach { repository.saveTask(it) }
-            notify("تمت إضافة ${tasks.size} مهام ✓")
+            notify(appContext.getString(R.string.toast_tasks_batch_added, tasks.size))
         }
     }
 
@@ -599,12 +599,7 @@ class WateeraViewModel @Inject constructor(
                 if (featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
                     preferencesRepository.addXp(25)
                 }
-                val msg = when (prefs.value.localeMode) {
-                    AppLocaleMode.EGYPTIAN -> "عاش يا بطل! شطبت مهمة"
-                    AppLocaleMode.MSA -> "أحسنت! تم إنجاز المهمة"
-                    AppLocaleMode.ENGLISH -> "Nice work! Task completed"
-                }
-                notify(msg)
+                notify(appContext.getString(R.string.toast_task_completed))
             }
         }
     }
@@ -626,27 +621,73 @@ class WateeraViewModel @Inject constructor(
     fun replanRemaining() = viewModelScope.launch {
         val now = LocalTime.now()
         val moved = repository.replanRemaining(_todayEpochDay.value, now.hour * 60 + now.minute)
-        notify(if (moved > 0) "رتّبنا $moved مهام في الأوقات الفاضية!" else "مفيش مهام متأخرة — جدولك تمام")
+        notify(
+            if (moved > 0) appContext.getString(R.string.toast_replan_moved, moved)
+            else appContext.getString(R.string.toast_replan_none)
+        )
     }
 
     fun rollIncompleteToTomorrow() = viewModelScope.launch {
         val count = repository.rollIncompleteToTomorrow(_todayEpochDay.value)
-        notify(if (count > 0) "تم ترحيل $count مهام لبكرة" else "قفّلت يومك على التمام!")
+        notify(
+            if (count > 0) appContext.getString(R.string.toast_rollover_moved, count)
+            else appContext.getString(R.string.toast_rollover_none)
+        )
     }
 
     fun applyQuickTemplate(name: String) {
         viewModelScope.launch {
-            val entity = when (name) {
-                "صلوات" -> TaskEntity(title = "مراجعة الصلوات الخمس في وقتها", scheduledEpochDay = _todayEpochDay.value, prayerAnchor = "FAJR", prayerOffsetMinutes = 5, durationMinutes = 15, projectName = "عبادة")
-                "أذكار" -> TaskEntity(title = "أذكار الصباح والمساء", scheduledEpochDay = _todayEpochDay.value, prayerAnchor = "ASR", prayerOffsetMinutes = 15, durationMinutes = 10, projectName = "عبادة")
-                "قرآن" -> TaskEntity(title = "ورد القرآن اليومي", scheduledEpochDay = _todayEpochDay.value, prayerAnchor = "FAJR", prayerOffsetMinutes = 20, durationMinutes = 20, projectName = "عبادة")
-                "رياضة" -> TaskEntity(title = "تمرين أو مشي 30 دقيقة", scheduledEpochDay = _todayEpochDay.value, startTimeMinutes = 1050, durationMinutes = 30, energyLevel = "HIGH")
-                "قراءة" -> TaskEntity(title = "قراءة 20 صفحة", scheduledEpochDay = _todayEpochDay.value, startTimeMinutes = 1260, durationMinutes = 25, energyLevel = "LOW")
-                else -> TaskEntity(title = "شرب كوب مياه", scheduledEpochDay = _todayEpochDay.value, durationMinutes = 5, energyLevel = "LOW")
+            val worshipProj = appContext.getString(R.string.tpl_project_worship)
+            val (labelRes, entity) = when (name) {
+                "prayers", "صلوات" -> R.string.tpl_prayers to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_prayers),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    prayerAnchor = "FAJR",
+                    prayerOffsetMinutes = 5,
+                    durationMinutes = 15,
+                    projectName = worshipProj
+                )
+                "athkar", "أذكار" -> R.string.tpl_athkar to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_athkar),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    prayerAnchor = "ASR",
+                    prayerOffsetMinutes = 15,
+                    durationMinutes = 10,
+                    projectName = worshipProj
+                )
+                "quran", "قرآن" -> R.string.tpl_quran to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_quran),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    prayerAnchor = "FAJR",
+                    prayerOffsetMinutes = 20,
+                    durationMinutes = 20,
+                    projectName = worshipProj
+                )
+                "workout", "رياضة" -> R.string.tpl_workout to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_workout),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    startTimeMinutes = 1050,
+                    durationMinutes = 30,
+                    energyLevel = "HIGH"
+                )
+                "reading", "قراءة" -> R.string.tpl_reading to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_reading),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    startTimeMinutes = 1260,
+                    durationMinutes = 25,
+                    energyLevel = "LOW"
+                )
+                else -> R.string.tpl_water to TaskEntity(
+                    title = appContext.getString(R.string.tpl_title_water),
+                    scheduledEpochDay = _todayEpochDay.value,
+                    durationMinutes = 5,
+                    energyLevel = "LOW"
+                )
             }
             repository.saveTask(entity)
             repository.resolvePrayerAnchoredTasks(computeTodayPrayers())
-            notify("تمت إضافة \"$name\" ليومك")
+            com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
+            notify(appContext.getString(R.string.toast_template_added, appContext.getString(labelRes)))
         }
     }
 
@@ -663,7 +704,7 @@ class WateeraViewModel @Inject constructor(
     fun freezeHabit(habit: HabitEntity, epochDay: Long = _todayEpochDay.value) = viewModelScope.launch {
         if (habit.freezeBalance > 0) {
             repository.freezeHabitDay(habit, epochDay)
-            notify("السلسلة في الأمان النهاردة — يوم راحة")
+            notify(appContext.getString(R.string.toast_habit_frozen))
         }
     }
     fun saveCountdown(countdown: CountdownEntity) = viewModelScope.launch { repository.saveCountdown(countdown); com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext) }
@@ -859,10 +900,10 @@ class WateeraViewModel @Inject constructor(
                     cryptoBackupManager.exportEncryptedBackup(payload, passphrase)
                 }
             }.onSuccess { file ->
-                notify("تم إنشاء نسخة مشفرة: ${file.name}")
+                notify(appContext.getString(R.string.toast_backup_created, file.name))
                 shareFile(context, file, "application/octet-stream")
             }.onFailure { err ->
-                notify("فشل التصدير: ${err.message}")
+                notify(appContext.getString(R.string.toast_backup_failed, err.message ?: ""))
             }
         }
     }
@@ -876,7 +917,7 @@ class WateeraViewModel @Inject constructor(
                 repository.restoreFromBackupPayload(payload)
                 notify(appContext.getString(R.string.toast_backup_restored))
             }.onFailure { err ->
-                notify(err.message ?: "تعذر فك تشفير النسخة الاحتياطية")
+                notify(err.message ?: appContext.getString(R.string.toast_backup_decrypt_error))
             }
         }
     }

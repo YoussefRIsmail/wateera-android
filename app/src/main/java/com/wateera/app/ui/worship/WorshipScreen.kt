@@ -104,11 +104,14 @@ fun WorshipScreen(
     onSetQadaTotal: (Int) -> Unit,
     onSetRamadanMode: (Boolean) -> Unit
 ) {
+    val prayersLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_tab_prayers)
+    val salahLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_tab_salah)
+    val athkarLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_tab_athkar)
     val subTabs = buildList {
-        if (flags.isEnabled(WateeraFeature.PRAYER_TIMES_QIBLA)) add("المواقيت والقبلة")
-        if (flags.isEnabled(WateeraFeature.SALAH_QADA_EXCUSED_TRACKER)) add("الصلوات والصيام")
-        if (flags.isEnabled(WateeraFeature.ATHKAR_AND_KHATMAH)) add("الأذكار والختمة")
-    }.ifEmpty { listOf("المواقيت والقبلة") }
+        if (flags.isEnabled(WateeraFeature.PRAYER_TIMES_QIBLA)) add("prayers" to prayersLabel)
+        if (flags.isEnabled(WateeraFeature.SALAH_QADA_EXCUSED_TRACKER)) add("salah" to salahLabel)
+        if (flags.isEnabled(WateeraFeature.ATHKAR_AND_KHATMAH)) add("athkar" to athkarLabel)
+    }.ifEmpty { listOf("prayers" to prayersLabel) }
 
     var selectedTab by remember { mutableIntStateOf(0) }
     val safeTab = selectedTab.coerceIn(0, subTabs.lastIndex)
@@ -119,7 +122,7 @@ fun WorshipScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         WateeraTopTabBar(
-            tabs = subTabs,
+            tabs = subTabs.map { it.second },
             selectedIndex = safeTab,
             onSelectTab = { selectedTab = it }
         )
@@ -135,10 +138,10 @@ fun WorshipScreen(
             },
             label = "worshipTab"
         ) { activeTab ->
-            when (subTabs[activeTab]) {
-                "المواقيت والقبلة" -> PrayerAndQiblaTab(prefs, prayerTimes, onSetRamadanMode)
-                "الصلوات والصيام" -> SalahAndQadaTab(prefs, worshipLog, onUpdateWorship, onSetExcusedPause, onSetQadaTotal)
-                "الأذكار والختمة" -> AthkarAndKhatmahTab(prefs, worshipLog, onUpdateWorship, onSetKhatmahDays)
+            when (subTabs[activeTab].first) {
+                "prayers" -> PrayerAndQiblaTab(prefs, prayerTimes, onSetRamadanMode)
+                "salah" -> SalahAndQadaTab(prefs, worshipLog, onUpdateWorship, onSetExcusedPause, onSetQadaTotal)
+                else -> AthkarAndKhatmahTab(prefs, worshipLog, onUpdateWorship, onSetKhatmahDays, onSetQadaTotal)
             }
         }
     }
@@ -392,12 +395,9 @@ private fun AthkarAndKhatmahTab(
     prefs: UserPreferences,
     worshipLog: WorshipLogEntity?,
     onUpdateWorship: ((WorshipLogEntity) -> WorshipLogEntity) -> Unit,
-    onSetKhatmahDays: (Int) -> Unit
+    onSetKhatmahDays: (Int) -> Unit,
+    onSetQadaTotal: (Int) -> Unit
 ) {
-    val haptic = LocalHapticFeedback.current
-    var selectedIdx by remember { mutableIntStateOf(0) }
-    var count by remember { mutableIntStateOf(0) }
-    val (dhikr, target) = ATHKAR_LIST[selectedIdx]
     val dailyPages = (604f / prefs.khatmahTargetDays.coerceAtLeast(1)).toInt().coerceAtLeast(1)
     val log = worshipLog ?: WorshipLogEntity(epochDay = LocalDate.now().toEpochDay())
 
@@ -405,69 +405,85 @@ private fun AthkarAndKhatmahTab(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ATHKAR_LIST.indices.toList()) { idx ->
-                    FilterChip(
-                        selected = selectedIdx == idx,
-                        onClick = {
-                            selectedIdx = idx
-                            count = 0
-                        },
-                        label = { Text(ATHKAR_LIST[idx].first.take(16)) }
+        // Morning Athkar Card
+        item(key = "morning_athkar") {
+            WateeraCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_athkar_morning_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_athkar_morning_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.90f)
                     )
                 }
             }
         }
 
-        // Haptic Counter Circle
-        item {
-            WateeraCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(dhikr, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(16.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(160.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable {
-                                count++
-                                haptic.performHapticFeedback(
-                                    if (count == target) HapticFeedbackType.Confirm else HapticFeedbackType.SegmentTick
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$count", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                            Text("من $target", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    IconButton(onClick = { count = 0 }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "تصفير")
-                    }
+        // Evening Athkar Card
+        item(key = "evening_athkar") {
+            WateeraCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_athkar_evening_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_athkar_evening_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.90f)
+                    )
                 }
             }
         }
 
         // Khatmah Calculator
-        item {
+        item(key = "khatmah_calc") {
             WateeraCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("حاسبة الختمة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_khatmah_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                    Text("عايز تختم في ${prefs.khatmahTargetDays} يوم ← وردك اليومي: $dailyPages صفحة (~${abs(dailyPages / 4).coerceAtLeast(1)} ربع)")
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.wateera.app.R.string.worship_khatmah_summary,
+                            prefs.khatmahTargetDays,
+                            dailyPages,
+                            abs(dailyPages / 4).coerceAtLeast(1)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(15, 30, 60, 90).forEach { d ->
-                            FilterChip(selected = prefs.khatmahTargetDays == d, onClick = { onSetKhatmahDays(d) }, label = { Text("$d يوم") })
+                            FilterChip(
+                                selected = prefs.khatmahTargetDays == d,
+                                onClick = { onSetKhatmahDays(d) },
+                                label = {
+                                    Text(
+                                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_khatmah_days_chip, d),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            )
                         }
                     }
                     Row(
@@ -475,13 +491,66 @@ private fun AthkarAndKhatmahTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("قرأت النهاردة: ${log.khatmahPagesRead} صفحة")
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_khatmah_read_today, log.khatmahPagesRead),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                         Button(onClick = { onUpdateWorship { it.copy(khatmahPagesRead = it.khatmahPagesRead + 4) } }) {
-                            Text("+4 صفحات")
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_khatmah_add_pages),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
             }
+        }
+
+        // Qada Fasting Tracker
+        item(key = "qada_fasting_card") {
+            WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_qada_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_qada_remaining, prefs.qadaFastingTotal),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onSetQadaTotal((prefs.qadaFastingTotal - 1).coerceAtLeast(0)) }) {
+                            Icon(Icons.Default.Remove, contentDescription = null)
+                        }
+                        Text(
+                            "${prefs.qadaFastingTotal}",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold
+                        )
+                        IconButton(onClick = { onSetQadaTotal(prefs.qadaFastingTotal + 1) }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "tasbeeh_hint") {
+            Text(
+                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.worship_open_tasbeeh_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
         }
     }
 }

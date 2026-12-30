@@ -92,28 +92,25 @@ fun TodayScreen(
     var showEveningSheet by remember { mutableStateOf(false) }
     var energyFilter by remember { mutableStateOf<EnergyLevel?>(null) }
 
+    val activeLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+    val isArabic = activeLocale.language.startsWith("ar", ignoreCase = true)
+    val defaultNick = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.default_nickname)
+    val displayNickname = if (prefs.nickname.isBlank() || prefs.nickname == "بطل") defaultNick else prefs.nickname
+
     val hour = LocalTime.now().hour
-    val greeting = when (prefs.localeMode) {
-        AppLocaleMode.EGYPTIAN -> when (hour) {
-            in 4..11 -> "صباح الفل يا ${prefs.nickname}، يومك رايق النهاردة"
-            in 12..16 -> "نهارك سعيد يا ${prefs.nickname}، كمّل على وتيرتك"
-            in 17..21 -> "مساء الفل يا ${prefs.nickname}، قرّبنا نخلص اليوم"
-            else -> "تصبح على خير يا ${prefs.nickname}، ريّح بالك"
-        }
-        AppLocaleMode.MSA -> when (hour) {
-            in 4..11 -> "صباح الخير ${prefs.nickname}، نتمنى لك يوماً مثمراً"
-            in 12..17 -> "مساء الخير ${prefs.nickname}، استمر بوتيرة هادئة"
-            else -> "ليلة هادئة ${prefs.nickname}، استرح جيداً"
-        }
-        AppLocaleMode.ENGLISH -> when (hour) {
-            in 4..11 -> "Good morning ${prefs.nickname}, ready for a calm day"
-            in 12..17 -> "Good afternoon ${prefs.nickname}, keep a steady pace"
-            else -> "Good evening ${prefs.nickname}, wrap up gently"
-        }
+    val greeting = when (hour) {
+        in 4..11 -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.greeting_morning, displayNickname)
+        in 12..16 -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.greeting_afternoon, displayNickname)
+        in 17..21 -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.greeting_evening, displayNickname)
+        else -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.greeting_night, displayNickname)
     }
 
-    val isArabic = prefs.localeMode != AppLocaleMode.ENGLISH
-    val gregDate = today.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", if (isArabic) Locale("ar") else Locale.ENGLISH))
+    val gregDate = today.format(
+        DateTimeFormatter.ofPattern(
+            if (isArabic) "EEEE، d MMMM" else "EEEE, d MMMM",
+            activeLocale
+        )
+    )
     val hijriDate = PrayerEngine.formatHijriDate(today, prefs.hijriOffsetDays, isArabic)
     val totalPlannedMin = pendingTasks.sumOf { it.durationMinutes }
     val overbooked = !gentleMode && totalPlannedMin > prefs.dailyCapacityMinutes
@@ -143,57 +140,63 @@ fun TodayScreen(
                     Text(
                         "$gregDate  •  $hijriDate",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
                 if (flags.isEnabled(WateeraFeature.GLOBAL_FTS_SEARCH_TRASH)) {
                     IconButton(onClick = onOpenSearch) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.search_tab_instant)
+                        )
                     }
                 }
             }
         }
 
-        // Expressive V3.1.2 Hero Card (Localized Prayer Name + Harmonized Gradient + Round Completion Ring)
+        // Expressive Pro Hero Card (Canvas Progress Ring + Countdown Row + Lv/XP Pill)
         item(key = "progress") {
             val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
                 listOf(
-                    MaterialTheme.colorScheme.primaryContainer,
-                    MaterialTheme.colorScheme.secondaryContainer
+                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                 )
             )
-            val heroFg = MaterialTheme.colorScheme.onPrimaryContainer
+            val heroFg = MaterialTheme.colorScheme.onSurface
             val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
             val nextPrayerInfo = prayerTimes?.nextPrayer(nowMin)
             val localizedPrayerName = nextPrayerInfo?.let { (key, arName, _) ->
-                if (isArabic) arName else when (key.uppercase(Locale.ROOT)) {
-                    "FAJR" -> "Fajr"
-                    "SUNRISE" -> "Sunrise"
-                    "DHUHR" -> "Dhuhr"
-                    "ASR" -> "Asr"
-                    "MAGHRIB" -> "Maghrib"
-                    "ISHA" -> "Isha"
+                when (key.uppercase(Locale.ROOT)) {
+                    "FAJR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_fajr)
+                    "SUNRISE" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_sunrise)
+                    "DHUHR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_dhuhr)
+                    "ASR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_asr)
+                    "MAGHRIB" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_maghrib)
+                    "ISHA" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_isha)
                     else -> arName
                 }
             }
             val minutesLeft = nextPrayerInfo?.let { (it.third - nowMin).coerceAtLeast(0) } ?: 0
             val hoursLeft = minutesLeft / 60
             val minsRem = minutesLeft % 60
-            val countdownLabel = if (isArabic) {
-                if (hoursLeft > 0) "${hoursLeft} س ${minsRem} د" else "${minsRem} د"
+            val countdownLabel = if (hoursLeft > 0) {
+                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_duration_hm, hoursLeft, minsRem)
             } else {
-                if (hoursLeft > 0) "${hoursLeft}h ${minsRem}m" else "${minsRem}m"
+                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_duration_m, minsRem)
             }
             val pct = (progress * 100).toInt()
+            val ringPrimary = MaterialTheme.colorScheme.primary
+            val ringTrack = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            val cityDisplay = com.wateera.app.core.prayer.CityCatalog.cities
+                .firstOrNull { it.nameAr == prefs.cityName || it.nameEn.equals(prefs.cityName, ignoreCase = true) }
+                ?.let { if (isArabic) it.nameAr else it.nameEn } ?: prefs.cityName
 
             androidx.compose.material3.Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = com.wateera.app.core.theme.WateeraDesignTokens.HeroCardShape,
-                shadowElevation = 3.dp,
-                border = androidx.compose.foundation.BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                )
+                shape = RoundedCornerShape(26.dp),
+                shadowElevation = 2.dp
             ) {
                 Box(
                     modifier = Modifier
@@ -208,7 +211,7 @@ fun TodayScreen(
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 if (todayTasks.isNotEmpty() && completedCount == todayTasks.size) {
@@ -218,44 +221,78 @@ fun TodayScreen(
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
-                                color = heroFg
-                            )
-                            if (localizedPrayerName != null) {
-                                Text(
-                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_next_prayer, localizedPrayerName, countdownLabel),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Medium,
-                                    color = heroFg.copy(alpha = 0.92f),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                            }
-                            Text(
-                                if (isArabic) "${prefs.cityName}  •  المستوى ${prefs.level} (${prefs.xpPoints} XP)"
-                                else "${prefs.cityName}  •  Lv.${prefs.level} (${prefs.xpPoints} XP)",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = heroFg.copy(alpha = 0.78f),
+                                color = heroFg,
                                 maxLines = 1,
-                                softWrap = false,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
+                            if (localizedPrayerName != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.WbSunny,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_next_prayer, localizedPrayerName, countdownLabel),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Medium,
+                                        color = heroFg.copy(alpha = 0.90f),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                            ) {
+                                Text(
+                                    androidx.compose.ui.res.stringResource(
+                                        com.wateera.app.R.string.today_hero_meta,
+                                        cityDisplay,
+                                        prefs.level,
+                                        prefs.xpPoints
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                         Spacer(Modifier.width(12.dp))
                         Box(
-                            modifier = Modifier.size(64.dp),
+                            modifier = Modifier.size(72.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                strokeWidth = 6.dp,
-                                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                            )
+                            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                                    width = 7.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                                drawArc(
+                                    color = ringTrack,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = stroke
+                                )
+                                drawArc(
+                                    color = ringPrimary,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                                    useCenter = false,
+                                    style = stroke
+                                )
+                            }
                             Text(
-                                "$pct%",
+                                com.wateera.app.core.locale.LocaleHelper.ltrIsolate("$pct%"),
                                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 color = heroFg
@@ -278,12 +315,19 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "اليوم مزحوم شوية ($totalPlannedMin د)",
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_overbooked, totalPlannedMin),
                         style = MaterialTheme.typography.labelMedium,
-                        color = semantics.onWarningContainer
+                        color = semantics.onWarningContainer,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                     TextButton(onClick = onReplan) {
-                        Text("رتّب اللي فاضل", color = semantics.onWarningContainer)
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_replan_btn),
+                            color = semantics.onWarningContainer,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -309,7 +353,12 @@ fun TodayScreen(
                         ) {
                             Icon(Icons.Default.WbSunny, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("تخطيط الصبح", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_ritual_morning),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
                     WateeraCard(
@@ -325,7 +374,12 @@ fun TodayScreen(
                         ) {
                             Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("قفل اليوم", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_ritual_evening),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -340,7 +394,11 @@ fun TodayScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = semantics.warning, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("أهم 3 حاجات النهاردة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_top_three),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         topThree.forEach { task ->
                             Row(
@@ -358,7 +416,12 @@ fun TodayScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(task.title, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    task.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -368,9 +431,20 @@ fun TodayScreen(
 
         // Quick Templates Drawer
         item(key = "templates") {
+            val templates = listOf(
+                "prayers" to com.wateera.app.R.string.tpl_prayers,
+                "athkar" to com.wateera.app.R.string.tpl_athkar,
+                "quran" to com.wateera.app.R.string.tpl_quran,
+                "workout" to com.wateera.app.R.string.tpl_workout,
+                "reading" to com.wateera.app.R.string.tpl_reading,
+                "water" to com.wateera.app.R.string.tpl_water
+            )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf("صلوات", "أذكار", "قرآن", "رياضة", "قراءة", "شرب مياه")) { tpl ->
-                    AssistChip(onClick = { onApplyTemplate(tpl) }, label = { Text("+ $tpl") })
+                items(templates, key = { it.first }) { (tplKey, labelRes) ->
+                    AssistChip(
+                        onClick = { onApplyTemplate(tplKey) },
+                        label = { Text("+ ${androidx.compose.ui.res.stringResource(labelRes)}", maxLines = 1, softWrap = false) }
+                    )
                 }
             }
         }
@@ -383,14 +457,19 @@ fun TodayScreen(
                         FilterChip(
                             selected = energyFilter == null,
                             onClick = { energyFilter = null },
-                            label = { Text("الكل") }
+                            label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_filter_all)) }
                         )
                     }
-                    items(EnergyLevel.entries) { level ->
+                    items(EnergyLevel.entries, key = { it.name }) { level ->
+                        val labelRes = when (level) {
+                            EnergyLevel.LOW -> com.wateera.app.R.string.energy_low
+                            EnergyLevel.MEDIUM -> com.wateera.app.R.string.energy_medium
+                            EnergyLevel.HIGH -> com.wateera.app.R.string.energy_high
+                        }
                         FilterChip(
                             selected = energyFilter == level,
                             onClick = { energyFilter = if (energyFilter == level) null else level },
-                            label = { Text(level.labelArEg) }
+                            label = { Text(androidx.compose.ui.res.stringResource(labelRes), maxLines = 1, softWrap = false) }
                         )
                     }
                 }
@@ -405,11 +484,21 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("مهام يومك", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_tasks_heading),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                     FilterChip(
                         selected = prefs.groupByPrayerIntervals,
                         onClick = { onToggleGroupByPrayer(!prefs.groupByPrayerIntervals) },
-                        label = { Text("تقسيم بالصلوات") }
+                        label = {
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_group_by_prayer),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     )
                 }
             }
@@ -425,42 +514,30 @@ fun TodayScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "مفيش وراك حاجة دلوقتي.. خدلك نفس وروق! 🌿",
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.today_empty_calm),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
+            val showFocusBtn = flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)
             items(
                 items = filteredTasks,
                 key = { it.id },
                 contentType = { "task" }
             ) { task ->
-                Column(modifier = Modifier.animateItem()) {
-                    WateeraTaskCard(
-                        task = task,
-                        onToggleComplete = { onToggleTask(task) },
-                        onSnooze = { onSnoozeTask(task) },
-                        onDelete = { onDeleteTask(task.id) },
-                        onClick = { onToggleTask(task) }
-                    )
-                    if (!task.isCompleted && flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(onClick = { onStartFocus(task) }) {
-                                Text(
-                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.task_start_focus),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
+                WateeraTaskCard(
+                    task = task,
+                    onToggleComplete = { onToggleTask(task) },
+                    onSnooze = { onSnoozeTask(task) },
+                    onDelete = { onDeleteTask(task.id) },
+                    onClick = { onToggleTask(task) },
+                    onStartFocus = if (!task.isCompleted && showFocusBtn) {
+                        { onStartFocus(task) }
+                    } else null,
+                    modifier = Modifier.animateItem()
+                )
             }
         }
     }

@@ -147,6 +147,72 @@ fun SettingsSearchBar(
 }
 
 @Composable
+fun SettingsSearchAndLayoutRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    selected: SettingsLayoutStyle,
+    onSelect: (SettingsLayoutStyle) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options = listOf(
+        Triple(SettingsLayoutStyle.HUB, stringResource(R.string.settings_style_hub), Icons.Rounded.ViewAgenda),
+        Triple(SettingsLayoutStyle.ACCORDION, stringResource(R.string.settings_style_accordion), Icons.Rounded.UnfoldMore),
+        Triple(SettingsLayoutStyle.BENTO, stringResource(R.string.settings_style_bento), Icons.Rounded.Dashboard)
+    )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SettingsSearchBar(
+            query = query,
+            onQueryChange = onQueryChange,
+            modifier = Modifier.weight(1f)
+        )
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 1.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                options.forEach { (style, label, icon) ->
+                    val isSelected = selected == style
+                    val bg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1.0f, stiffness = 3800f),
+                        label = "compactStyleBg"
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1.0f, stiffness = 3800f),
+                        label = "compactStyleTint"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(bg)
+                            .clickable { onSelect(style) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = tint,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SettingsLayoutStylePicker(
     selected: SettingsLayoutStyle,
     onSelect: (SettingsLayoutStyle) -> Unit,

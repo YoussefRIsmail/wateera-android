@@ -267,6 +267,7 @@ class MainActivity : AppCompatActivity() {
                 var showQuickAdd by remember { mutableStateOf(false) }
                 var showVoiceRamble by remember { mutableStateOf(false) }
                 var showSearchSheet by remember { mutableStateOf(false) }
+                var isEditingNote by remember { mutableStateOf(false) }
                 var pendingRhythmSubTab by remember { mutableStateOf<String?>(null) }
                 var pendingGrowthSubTab by remember { mutableStateOf<String?>(null) }
                 var navNonce by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -430,6 +431,7 @@ class MainActivity : AppCompatActivity() {
                                     onDeleteResource = { viewModel.deleteResource(it) },
                                     onClearLinkedTask = { viewModel.clearPomodoroTaskLink() },
                                     onScheduleMilestoneToday = { rm, m -> viewModel.scheduleMilestoneToday(rm, m) },
+                                    onNoteEditingChanged = { isEditingNote = it },
                                     initialSubTab = pendingGrowthSubTab,
                                     navNonce = navNonce
                                 )
@@ -460,8 +462,8 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
 
-                        // Quick-Add FAB floating neatly above the pill on Today & Growth
-                        if (activeTab == WateeraTab.TODAY || activeTab == WateeraTab.GROWTH) {
+                        // Quick-Add FAB floating neatly above the pill on Today & Growth (hidden inside Note editor)
+                        if (activeTab == WateeraTab.TODAY || (activeTab == WateeraTab.GROWTH && !isEditingNote)) {
                             FloatingActionButton(
                                 onClick = { showQuickAdd = true },
                                 shape = androidx.compose.foundation.shape.CircleShape,

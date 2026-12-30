@@ -67,6 +67,7 @@ fun GrowthScreen(
     onDeleteResource: (String) -> Unit,
     onClearLinkedTask: () -> Unit = {},
     onScheduleMilestoneToday: (RoadmapEntity, MilestoneEntity) -> Unit = { _, _ -> },
+    onNoteEditingChanged: (Boolean) -> Unit = {},
     initialSubTab: String? = null,
     navNonce: Int = 0
 ) {
@@ -149,7 +150,8 @@ fun GrowthScreen(
                     onSaveNote = onSaveNote,
                     onDeleteNote = onDeleteNote,
                     onGetOrCreateDailyNote = onGetOrCreateDailyNote,
-                    onExportNote = onExportNote
+                    onExportNote = onExportNote,
+                    onEditingChanged = onNoteEditingChanged
                 )
                 else -> RoadmapsScreen(
                     roadmaps = roadmaps,

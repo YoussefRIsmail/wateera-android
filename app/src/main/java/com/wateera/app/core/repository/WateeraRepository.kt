@@ -260,29 +260,31 @@ class WateeraRepository @Inject constructor(
      * Returns true ONLY when the habit newly reaches DONE status (never on uncheck or decrement).
      */
     suspend fun toggleHabitLog(habit: HabitEntity, epochDay: Long, increment: Int = 1): Boolean {
-        val logs = habitDao.getLogsForHabit(habit.id)
-        val existing = logs.firstOrNull { it.epochDay == epochDay }
-        val wasDone = existing?.status == HabitLogStatus.DONE.name
-        var newlyCompleted = false
-        if (habit.type == "QUANTITATIVE") {
-            val nextValue = (existing?.value ?: 0) + increment
-            if (nextValue <= 0) {
-                habitDao.deleteLog(habit.id, epochDay)
+        return database.withTransaction {
+            val logs = habitDao.getLogsForHabit(habit.id)
+            val existing = logs.firstOrNull { it.epochDay == epochDay }
+            val wasDone = existing?.status == HabitLogStatus.DONE.name
+            var newlyCompleted = false
+            if (habit.type == "QUANTITATIVE") {
+                val nextValue = (existing?.value ?: 0) + increment
+                if (nextValue <= 0) {
+                    habitDao.deleteLog(habit.id, epochDay)
+                } else {
+                    val status = if (nextValue >= habit.targetValue) HabitLogStatus.DONE.name else HabitLogStatus.PARTIAL.name
+                    habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, nextValue, status))
+                    newlyCompleted = !wasDone && status == HabitLogStatus.DONE.name
+                }
             } else {
-                val status = if (nextValue >= habit.targetValue) HabitLogStatus.DONE.name else HabitLogStatus.PARTIAL.name
-                habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, nextValue, status))
-                newlyCompleted = !wasDone && status == HabitLogStatus.DONE.name
+                if (wasDone) {
+                    habitDao.deleteLog(habit.id, epochDay)
+                } else {
+                    habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, habit.targetValue, HabitLogStatus.DONE.name))
+                    newlyCompleted = true
+                }
             }
-        } else {
-            if (wasDone) {
-                habitDao.deleteLog(habit.id, epochDay)
-            } else {
-                habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, habit.targetValue, HabitLogStatus.DONE.name))
-                newlyCompleted = true
-            }
+            recomputeHabitStreak(habit.id)
+            newlyCompleted
         }
-        recomputeHabitStreak(habit.id)
-        return newlyCompleted
     }
 
     suspend fun freezeHabitDay(habit: HabitEntity, epochDay: Long) {

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -91,19 +92,21 @@ fun WateeraCard(
 ) {
     val isDark = LocalIsDarkTheme.current
     val resolvedContainer = containerColor
-        ?: if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+        ?: if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow
     val resolvedContent = contentColor ?: MaterialTheme.colorScheme.onSurface
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = resolvedContainer,
             contentColor = resolvedContent
         ),
-        border = BorderStroke(
-            width = 1.4.dp,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.55f else 0.40f)
-        ),
+        border = if (isDark) {
+            BorderStroke(
+                width = 0.75.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            )
+        } else null,
         content = content
     )
 }
@@ -407,7 +410,8 @@ fun WateeraTaskCard(
     onSnooze: () -> Unit,
     onDelete: () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onStartFocus: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
     val gentleMode = LocalGentleMode.current
@@ -482,101 +486,146 @@ fun WateeraTaskCard(
         }
         val today = LocalDate.now().toEpochDay()
         val isOverdue = !gentleMode && !task.isCompleted && task.deadlineEpochDay != null && task.deadlineEpochDay < today
-        val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+        val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow
 
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .border(
-                    width = 1.dp,
-                    color = if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(20.dp)
-                )
                 .clickable(onClick = onClick),
-            color = cardBg
+            shape = RoundedCornerShape(20.dp),
+            color = cardBg,
+            border = if (isOverdue) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f))
+            } else null
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Soft 3.dp side priority bar
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onToggleComplete()
-                        },
-                    contentAlignment = Alignment.Center
+                        .width(3.dp)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+                        .background(if (task.isCompleted) semantics.success.copy(alpha = 0.5f) else priorityColor)
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 13.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                        contentDescription = null,
-                        tint = if (task.isCompleted) semantics.success else priorityColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (task.isTopThree && !task.isCompleted) {
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onToggleComplete()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
+                            contentDescription = null,
+                            tint = if (task.isCompleted) semantics.success else priorityColor,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        task.startTimeMinutes?.let { mins ->
-                            MiniMetaChip(
-                                icon = Icons.Default.Schedule,
-                                text = "${DailyPrayerTimes.formatMinutes12h(mins)} • ${task.durationMinutes}د"
-                            )
-                        }
-                        if (task.prayerAnchor != PrayerAnchor.NONE.name) {
-                            val anchor = runCatching { PrayerAnchor.valueOf(task.prayerAnchor) }.getOrDefault(PrayerAnchor.NONE)
-                            MiniMetaChip(
-                                icon = Icons.Default.Flag,
-                                text = "${if (task.prayerOffsetMinutes < 0) "قبل" else "بعد"} ${anchor.labelArEg}"
-                            )
-                        }
-                        if (task.projectName.isNotBlank()) {
-                            MiniMetaChip(icon = Icons.Default.Bolt, text = "#${task.projectName}")
-                        }
-                        if (isOverdue) {
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (task.isTopThree && !task.isCompleted) {
+                                Icon(
+                                    Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                            }
                             Text(
-                                text = "متأخر عن الميعاد",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error
+                                text = task.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                                color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            task.startTimeMinutes?.let { mins ->
+                                val timeStr = com.wateera.app.core.locale.LocaleHelper.ltrIsolate(
+                                    DailyPrayerTimes.formatMinutes12h(mins)
+                                )
+                                val durStr = androidx.compose.ui.res.stringResource(
+                                    com.wateera.app.R.string.duration_min_short,
+                                    task.durationMinutes
+                                )
+                                MiniMetaChip(
+                                    icon = Icons.Default.Schedule,
+                                    text = "$timeStr • $durStr"
+                                )
+                            }
+                            if (task.prayerAnchor != PrayerAnchor.NONE.name) {
+                                val anchorName = when (task.prayerAnchor.uppercase(java.util.Locale.ROOT)) {
+                                    "FAJR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_fajr)
+                                    "DHUHR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_dhuhr)
+                                    "ASR" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_asr)
+                                    "MAGHRIB" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_maghrib)
+                                    "ISHA" -> androidx.compose.ui.res.stringResource(com.wateera.app.R.string.prayer_isha)
+                                    else -> task.prayerAnchor
+                                }
+                                val label = androidx.compose.ui.res.stringResource(
+                                    if (task.prayerOffsetMinutes < 0) com.wateera.app.R.string.prayer_before_anchor
+                                    else com.wateera.app.R.string.prayer_after_anchor,
+                                    anchorName
+                                )
+                                MiniMetaChip(icon = Icons.Default.Flag, text = label)
+                            }
+                            if (task.projectName.isNotBlank()) {
+                                MiniMetaChip(icon = Icons.Default.Bolt, text = "#${task.projectName}")
+                            }
+                            if (isOverdue) {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.task_overdue_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                    if (!task.isCompleted && onStartFocus != null) {
+                        IconButton(
+                            onClick = onStartFocus,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Timer,
+                                contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.task_start_focus),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                        modifier = Modifier.size(19.dp)
-                    )
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
