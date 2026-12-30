@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -135,12 +136,19 @@ fun WateeraTheme(
         }
     }
 
-    val systemLang = java.util.Locale.getDefault().language.lowercase()
-    val useRtl = if (prefs.useSystemLocale) {
-        systemLang in setOf("ar", "ur", "fa", "he")
-    } else {
-        prefs.localeMode != AppLocaleMode.ENGLISH
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val activeLocaleTag = remember(configuration) {
+        val appLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+        if (!appLocales.isEmpty) {
+            appLocales.toLanguageTags()
+        } else if (configuration.locales.size() > 0) {
+            configuration.locales[0].toLanguageTag()
+        } else {
+            java.util.Locale.getDefault().toLanguageTag()
+        }
     }
+    val activeLang = activeLocaleTag.lowercase().substringBefore('-').substringBefore('_')
+    val useRtl = activeLang in setOf("ar", "ur", "fa", "he")
     val isLatinTypography = !useRtl
     val layoutDirection = if (useRtl) {
         androidx.compose.ui.unit.LayoutDirection.Rtl

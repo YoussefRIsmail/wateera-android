@@ -376,42 +376,61 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                val activeAppTag = remember(prefs.appLanguageTag, prefs.useSystemLocale) {
+                                    val systemLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+                                    when {
+                                        prefs.useSystemLocale -> ""
+                                        !systemLocales.isEmpty -> systemLocales.toLanguageTags().substringBefore(",")
+                                        else -> prefs.appLanguageTag.ifBlank { prefs.localeMode.tag }
+                                    }
+                                }
+                                val languageOptions = remember {
+                                    listOf(
+                                        "" to com.wateera.app.R.string.studio_language_system,
+                                        "ar-EG" to com.wateera.app.R.string.studio_language_egyptian,
+                                        "ar" to com.wateera.app.R.string.studio_language_msa,
+                                        "en" to com.wateera.app.R.string.studio_language_english
+                                    )
+                                }
+                                val extraLanguages = remember {
+                                    listOf(
+                                        "fr" to "Français",
+                                        "tr" to "Türkçe",
+                                        "id" to "Bahasa Indonesia",
+                                        "ur" to "اردو"
+                                    )
+                                }
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    FilterChip(
-                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN,
-                                        onClick = {
-                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN)
-                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_EGYPTIAN)
-                                        },
-                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_egyptian), maxLines = 1, softWrap = false) }
-                                    )
-                                    FilterChip(
-                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.MSA,
-                                        onClick = {
-                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.MSA)
-                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_MSA)
-                                        },
-                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_msa), maxLines = 1, softWrap = false) }
-                                    )
-                                    FilterChip(
-                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.ENGLISH,
-                                        onClick = {
-                                            viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.ENGLISH)
-                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_ENGLISH)
-                                        },
-                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_english), maxLines = 1, softWrap = false) }
-                                    )
-                                    FilterChip(
-                                        selected = prefs.useSystemLocale,
-                                        onClick = {
-                                            viewModel.setUseSystemLocale(true)
-                                        },
-                                        label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_system), maxLines = 1, softWrap = false) }
-                                    )
+                                    languageOptions.forEach { (tag, labelRes) ->
+                                        val isSelected = if (tag.isEmpty()) {
+                                            activeAppTag.isEmpty()
+                                        } else {
+                                            activeAppTag.equals(tag, ignoreCase = true)
+                                        }
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setAppLanguageTag(tag) },
+                                            label = {
+                                                Text(
+                                                    androidx.compose.ui.res.stringResource(labelRes),
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        )
+                                    }
+                                    extraLanguages.forEach { (tag, label) ->
+                                        val isSelected = activeAppTag.equals(tag, ignoreCase = true)
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setAppLanguageTag(tag) },
+                                            label = { Text(label, maxLines = 1, softWrap = false) }
+                                        )
+                                    }
                                 }
                             }
                         }

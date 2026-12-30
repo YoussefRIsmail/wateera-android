@@ -403,14 +403,31 @@ class WateeraViewModel @Inject constructor(
     }
 
     fun setLocale(locale: AppLocaleMode) {
+        setAppLanguageTag(locale.tag)
+    }
+
+    fun setAppLanguageTag(tag: String) {
         viewModelScope.launch {
-            preferencesRepository.setLocale(locale)
-            applyLocale(locale)
+            val normalized = tag.trim()
+            if (normalized.isBlank()) {
+                preferencesRepository.setUseSystemLocale(true)
+                preferencesRepository.setAppLanguageTag("")
+            } else {
+                val mappedMode = when {
+                    normalized.equals("ar-EG", ignoreCase = true) -> AppLocaleMode.EGYPTIAN
+                    normalized.startsWith("ar", ignoreCase = true) -> AppLocaleMode.MSA
+                    normalized.startsWith("ur", ignoreCase = true) -> AppLocaleMode.MSA
+                    else -> AppLocaleMode.ENGLISH
+                }
+                preferencesRepository.setAppLanguageTag(normalized)
+                preferencesRepository.setLocale(mappedMode)
+            }
+            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(normalized)
         }
     }
 
     private fun applyLocale(locale: AppLocaleMode) {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(locale.tag))
+        com.wateera.app.core.locale.LocaleHelper.applyAppLocale(locale.tag)
     }
 
     // Feature Flags
