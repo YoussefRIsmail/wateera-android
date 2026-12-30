@@ -1,5 +1,11 @@
 # سجل تحديثات وَتيرة (Wateera)
 
+## v3.5.0
+### 🌊 هوية انسيابية لفتح التطبيق + نظام انتقالات Material 3 Expressive + إصلاحات اللغة وBiDi
+- **شاشة فتح انسيابية (SplashScreen API + AVD)**: حركة رسم موجة «وَتيرة» الهادئة (`trimPathEnd`) مع ظهور النقطة الذهبية، وخروج متناغم (`fade + subtle scale`) بدون أي وميض أسود أو أبيض بفضل تطابق ألوان الخلفية مع **Soft Dark** و**Light**.
+- **نظام انتقالات موحّد (Material 3 Expressive Motion)**: توحيد جميع النوافذ والتبويبات (`MainActivity`، `SettingsScreen`، `RhythmScreen`، `GrowthScreen`، `PlansScreen`، `WorshipScreen`، `OnboardingWizard`) على منحنيات **Emphasized Decelerate/Accelerate** وفيزياء النوابض الرسمية مع دعم تلقائي لاتجاه `RTL / LTR` واحترام إعداد **تقليل الحركة (Reduced Motion)**.
+- **إصلاح اللغة الافتراضية وBiDi والتفاف الأزرار**: تعيين **العربية (مصر) `ar-EG`** كلغة افتراضية عند أول تثبيت، وعزل الأرقام والنسب والإيميلات والأقواس بـ Unicode LTR Isolate (`\u2066...\u2069`)، ومنع التفاف أزرار Google Drive، وتنظيف تكرار عناوين الإعلانات، وتوسيع `strings.xml` إلى **96 مفتاح متطابق 100% عبر اللغات السبع**.
+
 ## v3.4.1
 ### 🛠️ إصلاح شامل لمشكلة تبديل اللغات واتجاه الشاشة
 - توحيد مصدر الحقيقة للغة (`AppCompatDelegate.getApplicationLocales()` و`LocalConfiguration`) داخل `WateeraTheme` بحيث تتطابق النصوص واتجاه الشاشة (`RTL ↔ LTR`) والخطوط دائماً حتى عند تغيير اللغة من إعدادات نظام أندرويد.

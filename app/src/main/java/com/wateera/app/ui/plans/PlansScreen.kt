@@ -119,12 +119,14 @@ fun PlansScreen(
             }
         }
 
+        val isPlansRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = safeTab,
             transitionSpec = {
-                val forward = targetState > initialState
-                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
-                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+                com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
+                    forward = targetState > initialState,
+                    isRtl = isPlansRtl
+                )
             },
             label = "plansTab"
         ) { activeTab ->
@@ -191,7 +193,7 @@ private fun VisualTimelineTab(
             item {
                 WateeraCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "مفيش مهام بوقت محدد النهاردة. أضف مهمة زي \"مذاكرة الساعة 5 م ~45د\" عشان تظهر هنا.",
+                        "مفيش مهام بوقت محدد النهاردة. أضف مهمة زي «مذاكرة الساعة ${com.wateera.app.core.locale.LocaleHelper.ltrIsolate("5 م ~45د")}» عشان تظهر هنا.",
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

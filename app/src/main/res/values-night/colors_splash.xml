@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wateera_splash_bg">#141D20</color>
+    <color name="wateera_splash_wave">#2DD4BF</color>
+    <color name="wateera_splash_dot">#FBBF24</color>
+</resources>

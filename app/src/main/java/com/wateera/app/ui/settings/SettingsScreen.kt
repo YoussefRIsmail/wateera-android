@@ -184,7 +184,12 @@ fun SettingsScreen(
             }
     }
 
-    val tabLabels = listOf("الميزات", "المظهر", "الصلاة", "الأمان")
+    val tabLabels = listOf(
+        stringResource(R.string.studio_tab_features),
+        stringResource(R.string.studio_tab_appearance),
+        stringResource(R.string.studio_tab_prayer),
+        stringResource(R.string.studio_tab_security)
+    )
 
     Column(
         modifier = Modifier
@@ -197,12 +202,14 @@ fun SettingsScreen(
             onSelectTab = { section = it }
         )
 
+        val isSettingsRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = section,
             transitionSpec = {
-                val forward = targetState > initialState
-                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
-                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+                com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
+                    forward = targetState > initialState,
+                    isRtl = isSettingsRtl
+                )
             },
             label = "settingsTab"
         ) { activeSection ->
@@ -569,7 +576,10 @@ fun SettingsScreen(
                                 }
 
                                 Text(
-                                    "حجم النص: $scalePct%",
+                                    stringResource(
+                                        R.string.studio_text_size,
+                                        com.wateera.app.core.locale.LocaleHelper.ltrIsolate("$scalePct%")
+                                    ),
                                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
                                 )
                                 Slider(
@@ -724,12 +734,12 @@ fun SettingsScreen(
                                     ) {
                                         Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("تسجيل الدخول عبر المتصفح")
+                                        Text(stringResource(R.string.drive_sign_in_browser))
                                     }
                                 } else {
                                     Text(acc.displayName.ifBlank { acc.email }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "${acc.email}  •  ${if (acc.authMethod == "BROWSER_APPAUTH" || acc.authMethod == "BROWSER_PKCE") "متصفح PKCE" else "حساب الجهاز"}",
+                                        "${acc.email}  •  ${if (acc.authMethod == "BROWSER_APPAUTH" || acc.authMethod == "BROWSER_PKCE") "PKCE" else "Device"}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -737,18 +747,34 @@ fun SettingsScreen(
                                         Button(
                                             enabled = !syncBusy,
                                             onClick = { viewModel.syncWithGoogleDrive(authService, passphrase) },
-                                            modifier = Modifier.weight(1f)
-                                        ) { Text(if (syncBusy) "جاري الرفع..." else "مزامنة الآن") }
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                                        ) {
+                                            Text(
+                                                stringResource(if (syncBusy) R.string.drive_syncing else R.string.drive_sync_now),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                         OutlinedButton(
                                             enabled = !syncBusy,
                                             onClick = { viewModel.restoreFromGoogleDrive(authService, passphrase) },
-                                            modifier = Modifier.weight(1f)
-                                        ) { Text("استرجاع من Drive") }
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.drive_restore_btn),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                     OutlinedButton(
                                         onClick = { viewModel.signOutGoogleDrive() },
                                         modifier = Modifier.fillMaxWidth()
-                                    ) { Text("تسجيل الخروج") }
+                                    ) { Text(stringResource(R.string.auth_sign_out)) }
                                 }
                             }
                         }
@@ -918,7 +944,7 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("استقبال إعلانات ورسائل وتيرة", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.announcements_enable_label), style = MaterialTheme.typography.bodySmall)
                                     com.wateera.app.ui.components.WateeraSwitch(
                                         checked = prefs.announcementsEnabled,
                                         onCheckedChange = { viewModel.setAnnouncementsEnabled(it) }
@@ -926,12 +952,21 @@ fun SettingsScreen(
                                 }
                                 if (announcements.isEmpty()) {
                                     Text(
-                                        "لا توجد رسائل محفوظة بعد. اضغط «تحديث الآن» للفحص الفوري.",
+                                        stringResource(R.string.announcements_empty),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
-                                    announcements.take(3).forEach { msg ->
+                                    val uniqueAnnouncements = remember(announcements) {
+                                        announcements.distinctBy { it.title.trim() }.take(3)
+                                    }
+                                    uniqueAnnouncements.forEachIndexed { idx, msg ->
+                                        if (idx > 0) {
+                                            androidx.compose.material3.HorizontalDivider(
+                                                modifier = Modifier.padding(vertical = 4.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            )
+                                        }
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -960,7 +995,7 @@ fun SettingsScreen(
                                     enabled = !checkingAnnouncements,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(if (checkingAnnouncements) "جاري الفحص..." else "تحديث الآن")
+                                    Text(stringResource(if (checkingAnnouncements) R.string.announcements_checking else R.string.announcements_refresh))
                                 }
                             }
                         }
@@ -970,12 +1005,29 @@ fun SettingsScreen(
                     item {
                         WateeraCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("الملكية وحقوق التطوير", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.ownership_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text("Proprietary — All Rights Reserved © 2026 Eng. Youssef Reda.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                                Text("يُحظر نسخ أو تعديل أو إعادة توزيع أو استخدام الكود أو التطبيق بدون إذن كتابي مسبق من المطور.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("المطور: Eng. Youssef Reda", style = MaterialTheme.typography.labelMedium)
-                                Text("الهاتف / واتساب: +20 101 958 4594 (01019584594)", style = MaterialTheme.typography.labelMedium)
-                                Text("البريد: yousefzaky25@outlook.com", style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(R.string.ownership_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    stringResource(R.string.ownership_developer, com.wateera.app.core.locale.LocaleHelper.ltrIsolate("Eng. Youssef Reda")),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    stringResource(
+                                        R.string.ownership_phone,
+                                        com.wateera.app.core.locale.LocaleHelper.ltrIsolate("+20 101 958 4594"),
+                                        com.wateera.app.core.locale.LocaleHelper.ltrIsolate("(01019584594)")
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    stringResource(R.string.ownership_email, com.wateera.app.core.locale.LocaleHelper.ltrIsolate("yousefzaky25@outlook.com")),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

@@ -38,6 +38,13 @@ object LocaleHelper {
     }
 
     /**
+     * Wraps LTR tokens (phone numbers, emails, URLs, version tags, percentages)
+     * in Unicode Left-to-Right Isolate characters (U+2066..U+2069) so they never
+     * scramble inside RTL Arabic sentences.
+     */
+    fun ltrIsolate(text: String): String = "\u2066$text\u2069"
+
+    /**
      * Converts Western digits (0-9) to Eastern Arabic digits (٠-٩) only when requested.
      * Western tabular digits remain the clean default for clocks & counters.
      */

@@ -23,6 +23,7 @@ class WateeraApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        applyFirstRunDefaultLocale()
         createNotificationChannels()
         com.wateera.app.core.push.DeveloperPushManager.ensureAnnouncementChannel(this)
         com.wateera.app.core.push.AnnouncementCheckWorker.schedulePeriodic(this)
@@ -31,6 +32,19 @@ class WateeraApplication : Application(), Configuration.Provider {
                 com.google.firebase.messaging.FirebaseMessaging.getInstance()
                     .subscribeToTopic("wateera_announcements")
             }
+        }
+    }
+
+    private fun applyFirstRunDefaultLocale() {
+        val sp = getSharedPreferences("wateera_locale_init", MODE_PRIVATE)
+        val initialized = sp.getBoolean("default_locale_initialized", false)
+        if (!initialized) {
+            if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().isEmpty) {
+                com.wateera.app.core.locale.LocaleHelper.applyAppLocale(
+                    com.wateera.app.core.locale.LocaleHelper.TAG_EGYPTIAN
+                )
+            }
+            sp.edit().putBoolean("default_locale_initialized", true).apply()
         }
     }
 

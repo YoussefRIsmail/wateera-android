@@ -82,4 +82,28 @@
     <string name="notif_channel_tasks">Görev Hatırlatıcıları</string>
     <string name="notif_channel_prayers">Namaz &amp; Ezan Uyarıları</string>
     <string name="notif_channel_pomodoro">Pomodoro Odak Zamanlayıcı</string>
+
+    <string name="studio_tab_features">Features</string>
+    <string name="studio_tab_appearance">Appearance</string>
+    <string name="studio_tab_prayer">Prayer</string>
+    <string name="studio_tab_security">Security</string>
+    <string name="studio_text_size">Text size: %1$s</string>
+    <string name="drive_sync_now">Sync now</string>
+    <string name="drive_syncing">Uploading...</string>
+    <string name="drive_restore_btn">Restore Drive</string>
+    <string name="drive_sign_in_browser">Sign in via browser</string>
+    <string name="announcements_enable_label">Receive Wateera announcements</string>
+    <string name="announcements_empty">No saved messages yet. Tap Check now to refresh.</string>
+    <string name="announcements_refresh">Refresh now</string>
+    <string name="announcements_checking">Checking...</string>
+    <string name="ownership_title">Ownership &amp; Developer Rights</string>
+    <string name="ownership_notice">Copying, modifying, redistributing, or using this code or app without prior written permission from the developer is prohibited.</string>
+    <string name="ownership_developer">Developer: %1$s</string>
+    <string name="ownership_phone">Phone / WhatsApp: %1$s %2$s</string>
+    <string name="ownership_email">Email: %1$s</string>
+    <string name="lock_title">Wateera is locked for your privacy</string>
+    <string name="lock_prompt_title">Unlock Wateera</string>
+    <string name="lock_prompt_subtitle">Use biometrics or screen lock</string>
+    <string name="lock_unlock_btn">Unlock</string>
+    <string name="motion_reduced_hint">Reduced motion respected automatically</string>
 </resources>

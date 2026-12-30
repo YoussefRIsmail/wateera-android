@@ -82,4 +82,28 @@
     <string name="notif_channel_tasks">تذكيرات المهام</string>
     <string name="notif_channel_prayers">مواقيت الصلاة والأذان</string>
     <string name="notif_channel_pomodoro">مؤقت التركيز (بومودورو)</string>
+
+    <string name="studio_tab_features">الميزات</string>
+    <string name="studio_tab_appearance">المظهر</string>
+    <string name="studio_tab_prayer">الصلاة</string>
+    <string name="studio_tab_security">الأمان</string>
+    <string name="studio_text_size">حجم النص: %1$s</string>
+    <string name="drive_sync_now">مزامنة الآن</string>
+    <string name="drive_syncing">جاري الرفع...</string>
+    <string name="drive_restore_btn">استرجاع من Drive</string>
+    <string name="drive_sign_in_browser">تسجيل الدخول عبر المتصفح</string>
+    <string name="announcements_enable_label">استقبال إعلانات ورسائل وتيرة</string>
+    <string name="announcements_empty">لا توجد رسائل محفوظة بعد. اضغط «تحديث الآن» للفحص الفوري.</string>
+    <string name="announcements_refresh">تحديث الآن</string>
+    <string name="announcements_checking">جاري الفحص...</string>
+    <string name="ownership_title">الملكية وحقوق التطوير</string>
+    <string name="ownership_notice">يُحظر نسخ أو تعديل أو إعادة توزيع أو استخدام الكود أو التطبيق بدون إذن كتابي مسبق من المطور.</string>
+    <string name="ownership_developer">المطور: %1$s</string>
+    <string name="ownership_phone">الهاتف / واتساب: %1$s %2$s</string>
+    <string name="ownership_email">البريد: %1$s</string>
+    <string name="lock_title">وَتيرة مقفول لحماية خصوصيتك</string>
+    <string name="lock_prompt_title">افتح وتيرة</string>
+    <string name="lock_prompt_subtitle">استخدم البصمة أو قفل الشاشة</string>
+    <string name="lock_unlock_btn">فتح بالبصمة</string>
+    <string name="motion_reduced_hint">يتم احترام تقليل الحركة أوتوماتيك</string>
 </resources>

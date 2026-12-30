@@ -69,6 +69,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.view.View
+import android.view.animation.PathInterpolator
+import androidx.core.animation.doOnEnd
 import com.wateera.app.core.feature.WateeraFeature
 import com.wateera.app.core.preferences.LockScope
 import com.wateera.app.core.theme.WateeraTheme
@@ -101,8 +107,53 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: WateeraViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        // Smooth calm exit choreography matching Wateera's gentle wave identity
+        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
+            val splashView = splashScreenViewProvider.view
+            val iconView = splashScreenViewProvider.iconView
+            if (com.wateera.app.ui.theme.WateeraTransitions.isReducedMotion()) {
+                splashScreenViewProvider.remove()
+                return@setOnExitAnimationListener
+            }
+
+            val remainingAvd = runCatching {
+                val elapsed = System.currentTimeMillis() - splashScreenViewProvider.iconAnimationStartMillis
+                (splashScreenViewProvider.iconAnimationDurationMillis - elapsed).coerceIn(0L, 480L)
+            }.getOrDefault(0L)
+
+            val decelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+            val fadeOut = ObjectAnimator.ofFloat(splashView, View.ALPHA, 1f, 0f).apply {
+                duration = 420L
+                startDelay = remainingAvd
+                interpolator = decelerate
+            }
+            val iconScaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.10f).apply {
+                duration = 460L
+                startDelay = remainingAvd
+                interpolator = decelerate
+            }
+            val iconScaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.10f).apply {
+                duration = 460L
+                startDelay = remainingAvd
+                interpolator = decelerate
+            }
+            val iconFade = ObjectAnimator.ofFloat(iconView, View.ALPHA, 1f, 0f).apply {
+                duration = 320L
+                startDelay = remainingAvd
+                interpolator = decelerate
+            }
+
+            AnimatorSet().apply {
+                playTogether(fadeOut, iconScaleX, iconScaleY, iconFade)
+                doOnEnd { splashScreenViewProvider.remove() }
+                start()
+            }
+        }
+
         handleIncomingIntent(intent)
 
         setContent {
@@ -166,8 +217,10 @@ class MainActivity : AppCompatActivity() {
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(12.dp))
-                        Text("وَتيرة مقفول لحماية خصوصيتك", style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
                         Spacer(Modifier.height(18.dp))
+                        val lockPromptTitle = stringResource(R.string.lock_prompt_title)
+                        val lockPromptSubtitle = stringResource(R.string.lock_prompt_subtitle)
                         Button(onClick = {
                             val executor = ContextCompat.getMainExecutor(this@MainActivity)
                             val prompt = BiometricPrompt(
@@ -180,8 +233,8 @@ class MainActivity : AppCompatActivity() {
                                 }
                             )
                             val info = BiometricPrompt.PromptInfo.Builder()
-                                .setTitle("افتح وتيرة")
-                                .setSubtitle("استخدم البصمة أو قفل الشاشة")
+                                .setTitle(lockPromptTitle)
+                                .setSubtitle(lockPromptSubtitle)
                                 .setAllowedAuthenticators(
                                     BiometricManager.Authenticators.BIOMETRIC_STRONG or
                                         BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -189,7 +242,7 @@ class MainActivity : AppCompatActivity() {
                                 .build()
                             runCatching { prompt.authenticate(info) }
                         }) {
-                            Text("فتح بالبصمة")
+                            Text(stringResource(R.string.lock_unlock_btn))
                         }
                     }
                     return@WateeraTheme

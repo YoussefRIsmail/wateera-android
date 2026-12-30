@@ -94,12 +94,14 @@ fun GrowthScreen(
             )
         }
 
+        val isGrowthRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = safeIndex,
             transitionSpec = {
-                val forward = targetState > initialState
-                (fadeIn(tween(180)) + slideInHorizontally(tween(200)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
-                    (fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { w -> if (forward) w / 8 else -w / 8 })
+                com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
+                    forward = targetState > initialState,
+                    isRtl = isGrowthRtl
+                )
             },
             label = "growthHubTab"
         ) { activeIdx ->

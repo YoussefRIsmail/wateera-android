@@ -124,12 +124,14 @@ fun WorshipScreen(
             onSelectTab = { selectedTab = it }
         )
 
+        val isWorshipRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = safeTab,
             transitionSpec = {
-                val forward = targetState > initialState
-                (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { w -> if (forward) -w / 8 else w / 8 }) togetherWith
-                    (fadeOut(tween(150)) + slideOutHorizontally(tween(180)) { w -> if (forward) w / 8 else -w / 8 })
+                com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
+                    forward = targetState > initialState,
+                    isRtl = isWorshipRtl
+                )
             },
             label = "worshipTab"
         ) { activeTab ->

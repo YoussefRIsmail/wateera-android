@@ -1,0 +1,12 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_wave">
+    <target
+        android:name="wave_glow"
+        android:animation="@animator/splash_wave_draw" />
+    <target
+        android:name="wave_path"
+        android:animation="@animator/splash_wave_draw" />
+    <target
+        android:name="dot_group"
+        android:animation="@animator/splash_dot_scale" />
+</animated-vector>

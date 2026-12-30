@@ -108,7 +108,17 @@ fun OnboardingWizard(
             Spacer(Modifier.height(20.dp))
 
             Box(modifier = Modifier.weight(1f)) {
-                AnimatedContent(targetState = step, label = "onboarding_step") { currentStep ->
+                val isOnboardingRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
+                            forward = targetState > initialState,
+                            isRtl = isOnboardingRtl
+                        )
+                    },
+                    label = "onboarding_step"
+                ) { currentStep ->
                     when (currentStep) {
                         0 -> StepLanguageAndName(
                             selectedLocale = selectedLocale,
