@@ -426,8 +426,8 @@ fun SettingsScreen(
                                     Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("مركز الميزات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("شغّل اللي تحتاجه بس • إقفال أي ميزة لا يحذف بياناتك", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.studio_features_header), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_features_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -540,8 +540,8 @@ fun SettingsScreen(
                                     Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("المظهر والهوية والخطوط", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("3 هويات حيوية • داكن هادئ وأوبسيديان بدون أسود عاتم", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.studio_appearance_header), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_appearance_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 FlowRow(
@@ -558,11 +558,11 @@ fun SettingsScreen(
                                     }
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("ألوان Material You الديناميكية", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.studio_dynamic_color), style = MaterialTheme.typography.bodySmall)
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.dynamicColorEnabled, onCheckedChange = { viewModel.setDynamicColor(it) })
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("حركة Expressive ناعمة", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.studio_expressive_motion), style = MaterialTheme.typography.bodySmall)
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.expressiveMotion, onCheckedChange = { viewModel.setExpressiveMotion(it) })
                                 }
                             }
@@ -686,7 +686,7 @@ fun SettingsScreen(
 
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("معاينة حية للخطوط", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.studio_font_preview_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -696,14 +696,14 @@ fun SettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        "وَتيرة • يومك هادي ومنظم",
+                                        stringResource(R.string.studio_font_preview_headline),
                                         fontFamily = previewArFamily,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        "خطوات صغيرة ثابتة كل يوم بتصنع فرق كبير في حياتك.",
+                                        stringResource(R.string.studio_font_preview_body),
                                         fontFamily = previewArFamily,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -729,7 +729,7 @@ fun SettingsScreen(
                                     }
                                 }
 
-                                Text("الخط العربي (6 خطوط مدمجة أوفلاين)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.studio_arabic_fonts_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -752,7 +752,7 @@ fun SettingsScreen(
                                     }
                                 }
 
-                                Text("الخط الإنجليزي (6 خطوط مدمجة أوفلاين)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.studio_english_fonts_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -796,7 +796,7 @@ fun SettingsScreen(
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("اللغة واللهجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.studio_language_header), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     AppLocaleMode.entries.forEach { m ->
                                         FilterChip(
@@ -807,10 +807,10 @@ fun SettingsScreen(
                                         )
                                     }
                                 }
-                                Text("تعديل التاريخ الهجري: ${prefs.hijriOffsetDays} يوم")
+                                Text(stringResource(R.string.studio_hijri_offset, prefs.hijriOffsetDays))
                                 Slider(value = prefs.hijriOffsetDays.toFloat(), onValueChange = { viewModel.setHijriOffset(it.toInt()) }, valueRange = -2f..2f, steps = 3)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("مذهب العصر الحنفي")
+                                    Text(stringResource(R.string.studio_hanafi_asr))
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.hanafiAsr, onCheckedChange = { viewModel.setHanafiAsr(it) })
                                 }
                             }
@@ -825,18 +825,18 @@ fun SettingsScreen(
                                     Text(oemTitle, fontWeight = FontWeight.Bold)
                                 }
                                 Text(oemAdvice, style = MaterialTheme.typography.bodySmall)
-                                Text("المنبهات الدقيقة: ${if (exactOk) "مفعّل ✓" else "غير مفعّل"} • استثناء البطارية: ${if (batteryOk) "مفعّل ✓" else "غير مفعّل"}", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(R.string.studio_alarms_battery_status, stringResource(if (exactOk) R.string.studio_status_on else R.string.studio_status_off), stringResource(if (batteryOk) R.string.studio_status_on else R.string.studio_status_off)), style = MaterialTheme.typography.labelSmall)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                         OutlinedButton(onClick = {
                                             runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
-                                        }) { Text("إذن المنبه") }
+                                        }) { Text(stringResource(R.string.studio_alarm_permission_btn)) }
                                     }
                                     OutlinedButton(onClick = {
                                         runCatching {
                                             context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                                         }
-                                    }) { Text("إعدادات البطارية") }
+                                    }) { Text(stringResource(R.string.studio_battery_settings_btn)) }
                                 }
                             }
                         }
@@ -863,7 +863,7 @@ fun SettingsScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("قفل البصمة والخصوصية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.studio_biometric_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     LockScope.entries.forEach { lock ->
@@ -871,15 +871,15 @@ fun SettingsScreen(
                                     }
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("إخفاء المحتوى في التطبيقات الأخيرة")
+                                    Text(stringResource(R.string.studio_privacy_blur))
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.privacyBlurEnabled, onCheckedChange = { viewModel.setPrivacyBlur(it) })
                                 }
                                 val integrity = remember(context) { com.wateera.app.core.security.ApkIntegrityVerifier.verify(context) }
                                 Text(
                                     text = when {
-                                        integrity.isVerifiedOfficial -> "توقيع التطبيق الرسمي موثّق (SHA-256) ✓"
-                                        integrity.isDebugBuild -> "نسخة تطوير (Debug Build)"
-                                        else -> "تحذير: توقيع التطبيق لا يطابق الإصدار الرسمي"
+                                        integrity.isVerifiedOfficial -> stringResource(R.string.studio_sig_verified)
+                                        integrity.isDebugBuild -> stringResource(R.string.studio_sig_debug)
+                                        else -> stringResource(R.string.studio_sig_mismatch)
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (integrity.isVerifiedOfficial) semantics.success else semantics.warning
@@ -896,14 +896,14 @@ fun SettingsScreen(
                                     Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("حساب Google ومزامنة Drive", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("مجانية 100% • مجلد Wateera Backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(stringResource(R.string.studio_drive_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_drive_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                                 val acc = signedInAccount
                                 if (acc == null) {
                                     Text(
-                                        "سجّل الدخول بضغطة واحدة بحساب Gmail على موبايلك (أو عبر المتصفح تلقائياً لو مفيش حساب). كل النسخ محفوظة مشفّرة.",
+                                        stringResource(R.string.studio_drive_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -926,7 +926,7 @@ fun SettingsScreen(
                                             }
                                         }
                                     ) {
-                                        Text("تسجيل الدخول بحساب Google")
+                                        Text(stringResource(R.string.studio_drive_signin_google))
                                     }
                                     OutlinedButton(
                                         modifier = Modifier.fillMaxWidth(),
@@ -988,15 +988,15 @@ fun SettingsScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Spacer(Modifier.width(8.dp))
-                                        Text("لوحة الماستر — الأجهزة المسجلة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_master_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     }
-                                    Text("الحساب الماستر الموثّق: $WATEERA_MASTER_EMAIL", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.studio_master_email, WATEERA_MASTER_EMAIL), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     val devices = deviceRegistry?.devices.orEmpty()
                                     val weekAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
                                     val activeCount = devices.count { it.lastSeenMillis >= weekAgo }
                                     Text(
-                                        if (devices.isEmpty()) "اضغط (مزامنة الآن) لجلب قائمة الأجهزة المتصلة من Drive."
-                                        else "إجمالي الأجهزة المسجلة: ${devices.size}  •  النشطة (آخر 7 أيام): $activeCount",
+                                        if (devices.isEmpty()) stringResource(R.string.studio_master_empty)
+                                        else stringResource(R.string.studio_master_counts, devices.size, activeCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1037,15 +1037,15 @@ fun SettingsScreen(
                                     Icon(Icons.Default.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("نسخ احتياطي محلي مشفّر", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("تشفير AES-256-GCM عبر Google Tink", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.studio_local_backup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_local_backup_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 OutlinedTextField(
                                     value = passphrase,
                                     onValueChange = { passphrase = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("كلمة سر اختيارية للتشفير") },
+                                    label = { Text(stringResource(R.string.studio_backup_passphrase)) },
                                     shape = RoundedCornerShape(12.dp),
                                     singleLine = true
                                 )
@@ -1053,12 +1053,12 @@ fun SettingsScreen(
                                     Button(onClick = { viewModel.exportEncryptedBackup(context, passphrase) }, modifier = Modifier.weight(1f)) {
                                         Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("تصدير نسخة")
+                                        Text(stringResource(R.string.studio_backup_export))
                                     }
                                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
                                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("استرجاع")
+                                        Text(stringResource(R.string.studio_backup_restore))
                                     }
                                 }
                             }
@@ -1073,45 +1073,45 @@ fun SettingsScreen(
                                     Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("التحديثات التلقائية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("فحص وتحديث مباشر عبر GitHub Releases", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.studio_updates_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_updates_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
-                                Text("الإصدار الحالي: v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(R.string.studio_current_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelMedium)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("فحص التحديثات تلقائياً عند فتح التطبيق", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.studio_auto_check_updates), style = MaterialTheme.typography.bodySmall)
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.autoCheckUpdates, onCheckedChange = { viewModel.setAutoCheckUpdates(it) })
                                 }
                                 val statusText = when (val s = updateState) {
-                                    UpdateCheckResult.Idle -> "جاهز للفحص"
-                                    UpdateCheckResult.Checking -> "جاري التحقق من GitHub..."
-                                    UpdateCheckResult.NoReleasesPublished -> "لسه مفيش إصدار منشور على GitHub Releases"
-                                    is UpdateCheckResult.UpToDate -> "أنت على آخر إصدار (${s.currentVersion}) ✓"
-                                    is UpdateCheckResult.UpdateAvailable -> "تحديث جديد متاح: v${s.latestVersion}"
+                                    UpdateCheckResult.Idle -> stringResource(R.string.studio_update_idle)
+                                    UpdateCheckResult.Checking -> stringResource(R.string.studio_update_checking)
+                                    UpdateCheckResult.NoReleasesPublished -> stringResource(R.string.studio_update_none)
+                                    is UpdateCheckResult.UpToDate -> stringResource(R.string.studio_update_uptodate, s.currentVersion)
+                                    is UpdateCheckResult.UpdateAvailable -> stringResource(R.string.studio_update_available, s.latestVersion)
                                     is UpdateCheckResult.Error -> s.message
                                 }
                                 Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 downloadProgress?.let { p ->
                                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                                    Text("جاري التحميل: ${(p * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.studio_downloading_pct, (p * 100).toInt()), style = MaterialTheme.typography.labelSmall)
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
                                         onClick = { viewModel.checkForUpdates(manual = true) },
                                         enabled = updateState !is UpdateCheckResult.Checking,
                                         modifier = Modifier.weight(1f)
-                                    ) { Text("تحقق الآن") }
+                                    ) { Text(stringResource(R.string.update_check_now)) }
                                     val available = updateState as? UpdateCheckResult.UpdateAvailable
                                     if (available != null) {
                                         OutlinedButton(
                                             onClick = { viewModel.downloadAndInstallUpdate(context, available.downloadUrl) },
                                             enabled = downloadProgress == null,
                                             modifier = Modifier.weight(1f)
-                                        ) { Text("تحديث v${available.latestVersion}") }
+                                        ) { Text(stringResource(R.string.studio_update_btn, available.latestVersion)) }
                                     } else {
                                         OutlinedButton(
                                             onClick = {
@@ -1120,7 +1120,7 @@ fun SettingsScreen(
                                                 }
                                             },
                                             modifier = Modifier.weight(1f)
-                                        ) { Text("الإصدارات") }
+                                        ) { Text(stringResource(R.string.studio_releases_btn)) }
                                     }
                                 }
                             }
@@ -1135,8 +1135,8 @@ fun SettingsScreen(
                                     Icon(Icons.Default.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text("رسائل وتيرة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text("تحديث تلقائي كل 15 دقيقة وعند فتح التطبيق", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.studio_announcements_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_announcements_sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 Row(

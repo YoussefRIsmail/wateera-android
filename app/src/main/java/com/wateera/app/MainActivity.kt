@@ -509,7 +509,7 @@ class MainActivity : AppCompatActivity() {
                         onDismissRequest = { viewModel.dismissUpdateDialog() },
                         title = {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("تحديث جديد متاح", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.main_update_dialog_title), fontWeight = FontWeight.Bold)
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -527,7 +527,7 @@ class MainActivity : AppCompatActivity() {
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    "إيه الجديد في الإصدار ده؟",
+                                    stringResource(R.string.main_update_whats_new),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -569,7 +569,7 @@ class MainActivity : AppCompatActivity() {
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Text(
-                                        "جاري التحميل: ${(p * 100).toInt()}%",
+                                        stringResource(R.string.studio_downloading_pct, (p * 100).toInt()),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -582,7 +582,7 @@ class MainActivity : AppCompatActivity() {
                                 onClick = {
                                     viewModel.downloadAndInstallUpdate(this@MainActivity, availableUpdate.downloadUrl)
                                 }
-                            ) { Text("تحديث مباشر") }
+                            ) { Text(stringResource(R.string.main_update_direct_btn)) }
                         },
                         dismissButton = {
                             TextButton(onClick = {
@@ -590,7 +590,7 @@ class MainActivity : AppCompatActivity() {
                                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(availableUpdate.releasePageUrl)))
                                 }
                                 viewModel.dismissUpdateDialog()
-                            }) { Text("تحميل من المتصفح") }
+                            }) { Text(stringResource(R.string.main_update_browser_btn)) }
                         }
                     )
                 }

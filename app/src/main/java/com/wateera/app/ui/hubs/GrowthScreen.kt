@@ -66,17 +66,20 @@ fun GrowthScreen(
     onSaveResource: (LearningResourceEntity) -> Unit,
     onDeleteResource: (String) -> Unit
 ) {
+    val plansLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_plans)
+    val notebookLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_notebook)
+    val roadmapsLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_roadmaps)
     val subTabs = buildList {
         if (flags.isEnabled(WateeraFeature.VISUAL_TIMELINE) ||
             flags.isEnabled(WateeraFeature.WEEKLY_RECURRING_GRID) ||
             flags.isEnabled(WateeraFeature.EISENHOWER_MATRIX) ||
             flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)
-        ) add("الخطط")
-        if (flags.isEnabled(WateeraFeature.RICH_BLOCK_NOTEBOOK)) add("الدفتر")
+        ) add("plans" to plansLabel)
+        if (flags.isEnabled(WateeraFeature.RICH_BLOCK_NOTEBOOK)) add("notebook" to notebookLabel)
         if (flags.isEnabled(WateeraFeature.GOAL_ROADMAPS_KANBAN) ||
             flags.isEnabled(WateeraFeature.LEARNING_RESOURCES_HUB)
-        ) add("الأهداف")
-    }.ifEmpty { listOf("الخطط") }
+        ) add("roadmaps" to roadmapsLabel)
+    }.ifEmpty { listOf("plans" to plansLabel) }
 
     var selectedIndex by remember { mutableIntStateOf(0) }
     val safeIndex = selectedIndex.coerceIn(0, subTabs.lastIndex)
@@ -88,7 +91,7 @@ fun GrowthScreen(
     ) {
         if (subTabs.size > 1) {
             WateeraTopTabBar(
-                tabs = subTabs,
+                tabs = subTabs.map { it.second },
                 selectedIndex = safeIndex,
                 onSelectTab = { selectedIndex = it }
             )
@@ -105,8 +108,8 @@ fun GrowthScreen(
             },
             label = "growthHubTab"
         ) { activeIdx ->
-            when (subTabs[activeIdx]) {
-                "الخطط" -> PlansScreen(
+            when (subTabs[activeIdx].first) {
+                "plans" -> PlansScreen(
                     flags = flags,
                     tasks = tasks,
                     prayerTimes = prayerTimes,
@@ -120,7 +123,7 @@ fun GrowthScreen(
                     onAmbientTrack = onAmbientTrack,
                     onAmbientVolume = onAmbientVolume
                 )
-                "الدفتر" -> NotebookScreen(
+                "notebook" -> NotebookScreen(
                     flags = flags,
                     notes = notes,
                     parseBlocks = parseBlocks,

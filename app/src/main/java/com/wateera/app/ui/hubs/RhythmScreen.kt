@@ -81,13 +81,16 @@ fun RhythmScreen(
     onSetQadaTotal: (Int) -> Unit,
     onSetRamadanMode: (Boolean) -> Unit
 ) {
+    val habitsLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_habits)
+    val worshipLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_worship)
+    val tasbeehLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.rhythm_tab_tasbeeh)
     val subTabs = buildList {
-        if (flags.isEnabled(WateeraFeature.HABIT_TRACKER_HEATMAP)) add("العادات")
+        if (flags.isEnabled(WateeraFeature.HABIT_TRACKER_HEATMAP)) add("habits" to habitsLabel)
         if (flags.isEnabled(WateeraFeature.PRAYER_TIMES_QIBLA) ||
             flags.isEnabled(WateeraFeature.SALAH_QADA_EXCUSED_TRACKER) ||
             flags.isEnabled(WateeraFeature.ATHKAR_AND_KHATMAH)
-        ) add("العبادة")
-        add("التسبيح")
+        ) add("worship" to worshipLabel)
+        add("tasbeeh" to tasbeehLabel)
     }
 
     var selectedIndex by remember { mutableIntStateOf(0) }
@@ -99,7 +102,7 @@ fun RhythmScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         WateeraTopTabBar(
-            tabs = subTabs,
+            tabs = subTabs.map { it.second },
             selectedIndex = safeIndex,
             onSelectTab = { selectedIndex = it }
         )
@@ -115,8 +118,8 @@ fun RhythmScreen(
             },
             label = "rhythmHubTab"
         ) { activeIdx ->
-            when (subTabs[activeIdx]) {
-                "العادات" -> HabitsScreen(
+            when (subTabs[activeIdx].first) {
+                "habits" -> HabitsScreen(
                     prefs = prefs,
                     flags = flags,
                     habits = habits,
@@ -130,7 +133,7 @@ fun RhythmScreen(
                     onSaveCountdown = onSaveCountdown,
                     onDeleteCountdown = onDeleteCountdown
                 )
-                "العبادة" -> WorshipScreen(
+                "worship" -> WorshipScreen(
                     prefs = prefs,
                     flags = flags,
                     prayerTimes = prayerTimes,
@@ -171,7 +174,7 @@ private fun DigitalTasbeehPane() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "المسبحة الهادئة",
+                        androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -259,7 +262,7 @@ private fun DigitalTasbeehPane() {
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "الهدف: $target",
+                            androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_target, target),
                             style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
                             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.80f)
                         )
@@ -273,7 +276,7 @@ private fun DigitalTasbeehPane() {
                 onClick = { count = 0 },
                 shape = WateeraDesignTokens.ChipPillShape
             ) {
-                Text("تصفير العداد")
+                Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.tasbeeh_reset))
             }
         }
     }
