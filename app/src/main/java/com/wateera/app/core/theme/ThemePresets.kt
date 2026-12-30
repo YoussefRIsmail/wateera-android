@@ -158,7 +158,7 @@ object ThemePresets {
             surface = Color(0xFFFFFFFF),
             surfaceContainer = Color(0xFFE6F2F0),
             surfaceContainerHigh = Color(0xFFD8ECE9),
-            primary = Color(0xFF0D9488),
+            primary = Color(0xFF0B7A70),
             secondary = Color(0xFFF59E0B),
             tertiary = Color(0xFF6366F1),
             onSurface = Color(0xFF0F172A),

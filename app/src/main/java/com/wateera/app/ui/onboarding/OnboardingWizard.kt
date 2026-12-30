@@ -75,7 +75,20 @@ fun OnboardingWizard(
     var step by rememberSaveable { mutableIntStateOf(0) }
     var nickname by rememberSaveable { mutableStateOf(if (prefs.nickname == "بطل") "" else prefs.nickname) }
     var selectedPreset by remember { mutableStateOf(FeaturePreset.FULL_POWER) }
-    val selectedTag = if (prefs.useSystemLocale) "" else prefs.appLanguageTag
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val activeAppTag = remember(config) {
+        val locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+        when {
+            !locales.isEmpty -> locales[0]?.toLanguageTag().orEmpty()
+            config.locales.size() > 0 -> config.locales[0].toLanguageTag()
+            else -> prefs.appLanguageTag
+        }
+    }
+    val selectedTag = when {
+        prefs.useSystemLocale -> ""
+        activeAppTag.isNotBlank() -> activeAppTag
+        else -> prefs.appLanguageTag
+    }
     val selectedLocale = when {
         selectedTag.equals("ar-EG", ignoreCase = true) -> AppLocaleMode.EGYPTIAN
         selectedTag.startsWith("ar", ignoreCase = true) || selectedTag.startsWith("ur", ignoreCase = true) -> AppLocaleMode.MSA

@@ -123,7 +123,7 @@ object GitHubUpdateChecker {
                     if (currentItems.isNotEmpty()) {
                         sections.add(currentHeading to currentItems)
                     }
-                    currentHeading = line.removePrefix("### ").trim()
+                    currentHeading = line.removePrefix("### ").replace("**", "").replace("__", "").trim()
                     currentItems = mutableListOf()
                 }
                 else -> {
@@ -131,6 +131,8 @@ object GitHubUpdateChecker {
                         .removePrefix("- ")
                         .removePrefix("* ")
                         .removePrefix("• ")
+                        .replace("**", "")
+                        .replace("__", "")
                         .replace("`", "")
                         .trim()
                     if (cleanedItem.isNotBlank()) {
@@ -205,8 +207,8 @@ object GitHubUpdateChecker {
      * Full SemVer comparison supporting pre-release tags (e.g. 2.2.0-beta.1 < 2.2.0).
      */
     fun isNewerVersion(latest: String, current: String): Boolean {
-        val cleanL = latest.removePrefix("v").removePrefix("V").trim()
-        val cleanC = current.removePrefix("v").removePrefix("V").trim()
+        val cleanL = latest.removePrefix("v").removePrefix("V").removeSuffix("-debug").trim()
+        val cleanC = current.removePrefix("v").removePrefix("V").removeSuffix("-debug").trim()
         val lMain = cleanL.substringBefore("-").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
         val cMain = cleanC.substringBefore("-").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
         val maxLen = maxOf(lMain.size, cMain.size)
