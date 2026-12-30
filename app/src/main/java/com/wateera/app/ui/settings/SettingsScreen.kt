@@ -75,11 +75,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.auth.api.identity.Identity
 import com.wateera.app.BuildConfig
+import com.wateera.app.R
 import com.wateera.app.core.alarms.OemBatteryHelper
 import com.wateera.app.core.auth.NativeAuthStepResult
 import com.wateera.app.core.auth.SignedInAccount
