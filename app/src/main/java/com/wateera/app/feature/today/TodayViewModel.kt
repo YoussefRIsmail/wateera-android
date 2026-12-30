@@ -48,9 +48,10 @@ class TodayViewModel @Inject constructor(
 
     suspend fun addTaskFromNlpAndAwait(raw: String, scheduledDay: Long = todayEpochDay.value) {
         if (raw.isBlank()) return
-        val parsed = ArabicTaskNlpParser.parse(raw, scheduledDay)
-        repository.saveTask(parsed)
-        alarmScheduler.scheduleTaskReminder(parsed)
+        val draft = ArabicTaskNlpParser.parse(raw, java.time.LocalDate.ofEpochDay(scheduledDay))
+        val entity = draft.toEntity(scheduledDay)
+        repository.saveTask(entity)
+        alarmScheduler.scheduleTaskReminder(entity)
         WateeraWidgetUpdater.enqueueRefresh(appContext)
     }
 
