@@ -42,19 +42,19 @@ Add these 4 repository secrets under **Settings → Secrets and variables → Ac
 - `SIGNING_KEY_ALIAS`
 - `SIGNING_KEY_PASSWORD`
 
-*(If omitted, CI safely falls back to debug signing so test builds always succeed.)*
+*(CI strictly requires `SIGNING_KEYSTORE_BASE64` on official `v*` tag releases so debug-signed APKs are never shipped as public updates. Debug builds are isolated via `applicationIdSuffix = ".debug"`.)*
 
 ## How to Test, Build & Ship a New Update
 
 All builds run exclusively in **GitHub Actions** via [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml):
 
-1. Push to `main` → runs **Android Lint**, **Unit Tests** (`ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GoogleDriveSyncErrorTest`, `WateeraCoreTest`), and builds **Debug & Release APKs**.
+1. Push to `main` → runs **Android Lint**, **Unit Tests** (`ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GitHubAnnouncementManagerTest`, `ArabicTaskNlpParserTest`, `GoogleDriveSyncErrorTest`, `DeveloperAuthGuardTest`, `WateeraCoreTest`), and builds **Debug & Release APKs**.
 2. Ship a new public update automatically:
    ```bash
-   git tag v2.2.0
-   git push origin v2.2.0
+   git tag v3.1.1
+   git push origin v3.1.1
    ```
-   GitHub Actions automatically publishes a **GitHub Release** with the APK assets, and existing Wateera installs detect the update on launch.
+   GitHub Actions automatically publishes a **GitHub Release** containing **only** the signed `app-release.apk` with Arabic release notes extracted from [`CHANGELOG_AR.md`](CHANGELOG_AR.md), and existing Wateera installs detect the update on launch.
 
 ## Ownership & License
 
