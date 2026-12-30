@@ -30,7 +30,7 @@ enum class EnergyLevel(val labelArEg: String, val labelEn: String) {
 enum class HabitType { BOOLEAN, QUANTITATIVE }
 
 @Serializable
-enum class HabitLogStatus { DONE, FROZEN, EXCUSED, REST }
+enum class HabitLogStatus { DONE, PARTIAL, FROZEN, EXCUSED, REST }
 
 @Serializable
 enum class RoadmapStatus(val labelArEg: String, val labelEn: String) {
@@ -65,7 +65,10 @@ data class NoteBlock(
 )
 
 @Serializable
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    indices = [Index("deletedAt"), Index("scheduledEpochDay")]
+)
 data class TaskEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -93,7 +96,10 @@ data class TaskEntity(
 )
 
 @Serializable
-@Entity(tableName = "habits")
+@Entity(
+    tableName = "habits",
+    indices = [Index("deletedAt")]
+)
 data class HabitEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -134,7 +140,10 @@ data class HabitLogEntity(
 )
 
 @Serializable
-@Entity(tableName = "roadmaps")
+@Entity(
+    tableName = "roadmaps",
+    indices = [Index("deletedAt")]
+)
 data class RoadmapEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -174,7 +183,10 @@ data class MilestoneEntity(
 )
 
 @Serializable
-@Entity(tableName = "learning_resources")
+@Entity(
+    tableName = "learning_resources",
+    indices = [Index("deletedAt")]
+)
 data class LearningResourceEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -191,7 +203,10 @@ data class LearningResourceEntity(
 )
 
 @Serializable
-@Entity(tableName = "notes")
+@Entity(
+    tableName = "notes",
+    indices = [Index("deletedAt"), Index("dailyEpochDay"), Index("updatedAt")]
+)
 data class NoteEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -261,7 +276,10 @@ data class PomodoroSessionEntity(
 )
 
 @Serializable
-@Entity(tableName = "countdowns")
+@Entity(
+    tableName = "countdowns",
+    indices = [Index("deletedAt")]
+)
 data class CountdownEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String,

@@ -15,6 +15,7 @@ import com.wateera.app.MainActivity
 import com.wateera.app.R
 import com.wateera.app.core.prayer.DailyPrayerTimes
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -70,23 +71,37 @@ class BootReceiver : BroadcastReceiver() {
                 Intent.ACTION_TIMEZONE_CHANGED
             )
         ) {
-            // Reschedule daily prayers notification safely
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val pi = PendingIntent.getActivity(
-                context,
-                9001,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val request = androidx.work.OneTimeWorkRequestBuilder<RescheduleAlarmsWorker>().build()
+            androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
+                "wateera_reschedule_alarms",
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                request
             )
-            val notif = NotificationCompat.Builder(context, ReminderReceiver.CHANNEL_PRAYERS)
-                .setSmallIcon(R.drawable.ic_tile_quick_add)
-                .setContentTitle("وَتيرة جاهز")
-                .setContentText("افتح التطبيق لمزامنة تنبيهات الصلاة والمهام بعد إعادة التشغيل")
-                .setAutoCancel(true)
-                .setContentIntent(pi)
-                .build()
-            nm.notify(9001, notif)
         }
+    }
+}
+
+@androidx.hilt.work.HiltWorker
+class RescheduleAlarmsWorker @dagger.assisted.AssistedInject constructor(
+    @dagger.assisted.Assisted appContext: Context,
+    @dagger.assisted.Assisted params: androidx.work.WorkerParameters,
+    private val preferencesRepository: com.wateera.app.core.preferences.PreferencesRepository,
+    private val alarmScheduler: AlarmScheduler
+) : androidx.work.CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        return runCatching {
+            val prefs = kotlinx.coroutines.flow.firstOrNull(preferencesRepository.preferences) ?: return Result.success()
+            val prayers = com.wateera.app.core.prayer.PrayerEngine.calculate(
+                date = LocalDate.now(),
+                latitude = prefs.latitude,
+                longitude = prefs.longitude,
+                timeZoneId = prefs.timeZoneId,
+                method = prefs.calculationMethod,
+                hanafiAsr = prefs.hanafiAsr
+            )
+            alarmScheduler.scheduleDailyPrayers(prayers, prefs.preAdhanMinutes)
+            Result.success()
+        }.getOrElse { Result.retry() }
     }
 }
 
@@ -135,15 +150,34 @@ class AlarmScheduler @Inject constructor(
         }
     }
 
-    fun scheduleDailyPrayers(prayerTimes: DailyPrayerTimes, preAdhanMinutes: Int) {
+    private fun scheduleForDate(prayerTimes: DailyPrayerTimes, preAdhanMinutes: Int, baseId: Int, preBaseId: Int) {
         val zone = ZoneId.systemDefault()
         val startOfDay = prayerTimes.date.atStartOfDay(zone).toInstant().toEpochMilli()
         prayerTimes.asList().filter { it.first != "SUNRISE" }.forEachIndexed { idx, (_, nameAr, minutes) ->
             val atTime = startOfDay + minutes * 60_000L
-            scheduleExact(7000 + idx, atTime, "حان وقت صلاة $nameAr", "حي على الصلاة — وتيرة", ReminderReceiver.CHANNEL_PRAYERS)
+            scheduleExact(
+                baseId + idx,
+                atTime,
+                context.getString(R.string.prayer_notif_title, nameAr),
+                context.getString(R.string.prayer_notif_body),
+                ReminderReceiver.CHANNEL_PRAYERS
+            )
             if (preAdhanMinutes > 0) {
-                scheduleExact(7100 + idx, atTime - preAdhanMinutes * 60_000L, "باقي $preAdhanMinutes دقيقة على $nameAr", "استعد للصلاة بالوضوء والسكينة", ReminderReceiver.CHANNEL_PRAYERS)
+                scheduleExact(
+                    preBaseId + idx,
+                    atTime - preAdhanMinutes * 60_000L,
+                    context.getString(R.string.prayer_pre_notif_title, preAdhanMinutes, nameAr),
+                    context.getString(R.string.prayer_pre_notif_body),
+                    ReminderReceiver.CHANNEL_PRAYERS
+                )
             }
+        }
+    }
+
+    fun scheduleDailyPrayers(prayerTimes: DailyPrayerTimes, preAdhanMinutes: Int, tomorrowPrayers: DailyPrayerTimes? = null) {
+        scheduleForDate(prayerTimes, preAdhanMinutes, baseId = 7000, preBaseId = 7100)
+        if (tomorrowPrayers != null) {
+            scheduleForDate(tomorrowPrayers, preAdhanMinutes, baseId = 7200, preBaseId = 7300)
         }
     }
 }

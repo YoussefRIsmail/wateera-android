@@ -19,7 +19,7 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val WATEERA_MASTER_EMAIL = "yousefzaky25@outlook.com"
+const val WATEERA_MASTER_EMAIL = "yousefzaky25@gmail.com"
 
 @Serializable
 data class RegisteredDevice(

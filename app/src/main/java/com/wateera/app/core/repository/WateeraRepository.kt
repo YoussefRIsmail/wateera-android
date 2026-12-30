@@ -1,5 +1,6 @@
 package com.wateera.app.core.repository
 
+import androidx.room.withTransaction
 import com.wateera.app.core.database.CountdownDao
 import com.wateera.app.core.database.CountdownEntity
 import com.wateera.app.core.database.GlobalSearchFtsEntity
@@ -24,6 +25,7 @@ import com.wateera.app.core.database.SearchDao
 import com.wateera.app.core.database.TaskDao
 import com.wateera.app.core.database.TaskEntity
 import com.wateera.app.core.database.WateeraBackupPayload
+import com.wateera.app.core.database.WateeraDatabase
 import com.wateera.app.core.database.WorshipDao
 import com.wateera.app.core.database.WorshipLogEntity
 import com.wateera.app.core.prayer.DailyPrayerTimes
@@ -37,6 +39,7 @@ import javax.inject.Singleton
 
 @Singleton
 class WateeraRepository @Inject constructor(
+    private val database: WateeraDatabase,
     private val taskDao: TaskDao,
     private val habitDao: HabitDao,
     private val roadmapDao: RoadmapDao,
@@ -49,6 +52,8 @@ class WateeraRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val backlinkRegex = Regex("""\[\[([^\[\]]+)]]""")
+    private val ftsReserved = setOf("AND", "OR", "NOT", "NEAR")
+    private val ftsSpecialRegex = Regex("""["'*:()\-^+]""")
 
     // Flows
     val tasks: Flow<List<TaskEntity>> = taskDao.observeActive()
@@ -69,9 +74,11 @@ class WateeraRepository @Inject constructor(
     // Tasks
     suspend fun saveTask(task: TaskEntity) {
         val updated = task.copy(updatedAt = System.currentTimeMillis())
-        taskDao.upsert(updated)
-        searchDao.removeByEntityId(updated.id)
-        searchDao.indexItem(GlobalSearchFtsEntity(updated.id, "TASK", updated.title, "${updated.notes} ${updated.projectName} ${updated.tagsCsv}"))
+        database.withTransaction {
+            taskDao.upsert(updated)
+            searchDao.removeByEntityId(updated.id)
+            searchDao.indexItem(GlobalSearchFtsEntity(updated.id, "TASK", updated.title, "${updated.notes} ${updated.projectName} ${updated.tagsCsv}"))
+        }
     }
 
     suspend fun toggleTaskComplete(task: TaskEntity): Boolean {
@@ -103,32 +110,43 @@ class WateeraRepository @Inject constructor(
     suspend fun hardDeleteTask(id: String) = taskDao.hardDelete(id)
 
     /**
-     * One-Tap Replan ("رتّب اللي فاضل"): shifts overdue/missed timeline blocks into upcoming free gaps today.
+     * One-Tap Replan ("رتّب اللي فاضل"): shifts overdue/missed timeline blocks into upcoming free gaps today
+     * while continuously updating occupiedIntervals so rescheduled tasks never overlap.
      */
     suspend fun replanRemaining(epochDay: Long, nowMinutes: Int): Int {
         val all = taskDao.getAllActive().filter {
             !it.isCompleted && it.scheduledEpochDay == epochDay
         }
-        val scheduled = all.filter { it.startTimeMinutes != null && (it.startTimeMinutes + it.durationMinutes) >= nowMinutes }
-            .sortedBy { it.startTimeMinutes }
-        val missed = all.filter { it.startTimeMinutes != null && (it.startTimeMinutes + it.durationMinutes) < nowMinutes }
+        val occupiedIntervals = all
+            .filter { it.startTimeMinutes != null && (it.startTimeMinutes + it.durationMinutes) >= nowMinutes }
+            .map { val s = it.startTimeMinutes!!; s to (s + it.durationMinutes) }
+            .sortedBy { it.first }
+            .toMutableList()
+
+        val missed = all
+            .filter { it.startTimeMinutes != null && (it.startTimeMinutes + it.durationMinutes) < nowMinutes }
             .sortedBy { it.startTimeMinutes }
         if (missed.isEmpty()) return 0
 
-        var cursor = ((nowMinutes + 14) / 15) * 15 // round up to next 15-min slot
+        val baseCursor = ((nowMinutes + 14) / 15) * 15
         var moved = 0
         for (task in missed) {
-            // Find next free gap avoiding upcoming scheduled blocks
-            for (block in scheduled) {
-                val bStart = block.startTimeMinutes ?: continue
-                val bEnd = bStart + block.durationMinutes
-                if (cursor < bEnd && cursor + task.durationMinutes > bStart) {
-                    cursor = ((bEnd + 14) / 15) * 15
+            var cursor = baseCursor
+            var foundOverlap = true
+            while (foundOverlap) {
+                foundOverlap = false
+                for ((bStart, bEnd) in occupiedIntervals) {
+                    if (cursor < bEnd && cursor + task.durationMinutes > bStart) {
+                        cursor = ((bEnd + 14) / 15) * 15
+                        foundOverlap = true
+                        break
+                    }
                 }
             }
             if (cursor + task.durationMinutes <= 1410) {
                 saveTask(task.copy(startTimeMinutes = cursor))
-                cursor += task.durationMinutes + 10
+                occupiedIntervals.add(cursor to (cursor + task.durationMinutes + 10))
+                occupiedIntervals.sortBy { it.first }
             } else {
                 saveTask(task.copy(scheduledEpochDay = epochDay + 1))
             }
@@ -168,25 +186,34 @@ class WateeraRepository @Inject constructor(
         searchDao.removeByEntityId(id)
     }
 
-    suspend fun toggleHabitLog(habit: HabitEntity, epochDay: Long, increment: Int = 1) {
+    /**
+     * Toggles or increments a habit log.
+     * Returns true ONLY when the habit newly reaches DONE status (never on uncheck or decrement).
+     */
+    suspend fun toggleHabitLog(habit: HabitEntity, epochDay: Long, increment: Int = 1): Boolean {
         val logs = habitDao.getLogsForHabit(habit.id)
         val existing = logs.firstOrNull { it.epochDay == epochDay }
+        val wasDone = existing?.status == HabitLogStatus.DONE.name
+        var newlyCompleted = false
         if (habit.type == "QUANTITATIVE") {
             val nextValue = (existing?.value ?: 0) + increment
             if (nextValue <= 0) {
                 habitDao.deleteLog(habit.id, epochDay)
             } else {
-                val status = if (nextValue >= habit.targetValue) HabitLogStatus.DONE.name else HabitLogStatus.DONE.name
+                val status = if (nextValue >= habit.targetValue) HabitLogStatus.DONE.name else HabitLogStatus.PARTIAL.name
                 habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, nextValue, status))
+                newlyCompleted = !wasDone && status == HabitLogStatus.DONE.name
             }
         } else {
-            if (existing != null && existing.status == HabitLogStatus.DONE.name) {
+            if (wasDone) {
                 habitDao.deleteLog(habit.id, epochDay)
             } else {
                 habitDao.upsertLog(HabitLogEntity(habit.id, epochDay, habit.targetValue, HabitLogStatus.DONE.name))
+                newlyCompleted = true
             }
         }
         recomputeHabitStreak(habit.id)
+        return newlyCompleted
     }
 
     suspend fun freezeHabitDay(habit: HabitEntity, epochDay: Long) {
@@ -255,6 +282,7 @@ class WateeraRepository @Inject constructor(
     fun encodeBlocks(blocks: List<NoteBlock>): String = json.encodeToString(blocks)
 
     suspend fun saveNote(note: NoteEntity, blocks: List<NoteBlock>) {
+        val fullText = blocks.joinToString("\n") { it.content }
         val preview = blocks.joinToString(" ") { it.content }.take(240)
         val encoded = encodeBlocks(blocks)
         val updated = note.copy(
@@ -262,23 +290,25 @@ class WateeraRepository @Inject constructor(
             plainPreview = preview,
             updatedAt = System.currentTimeMillis()
         )
-        noteDao.upsert(updated)
-        searchDao.removeByEntityId(updated.id)
-        searchDao.indexItem(GlobalSearchFtsEntity(updated.id, "NOTE", updated.title, "$preview ${updated.category} ${updated.tagsCsv}"))
+        database.withTransaction {
+            noteDao.upsert(updated)
+            searchDao.removeByEntityId(updated.id)
+            searchDao.indexItem(GlobalSearchFtsEntity(updated.id, "NOTE", updated.title, "$preview ${updated.category} ${updated.tagsCsv}"))
 
-        // Extract [[backlinks]]
-        noteDao.clearLinksFrom(updated.id)
-        val found = backlinkRegex.findAll(preview).map { it.groupValues[1].trim() }.distinct().toList()
-        if (found.isNotEmpty()) {
-            val existingNotes = noteDao.getAllActive().associateBy { it.title.lowercase() }
-            noteDao.insertLinks(found.map { title ->
-                NoteLinkEntity(
-                    sourceNoteId = updated.id,
-                    targetTitle = title,
-                    targetId = existingNotes[title.lowercase()]?.id,
-                    targetType = "NOTE"
-                )
-            })
+            // Extract [[backlinks]] from full note content, not truncated preview
+            noteDao.clearLinksFrom(updated.id)
+            val found = backlinkRegex.findAll(fullText).map { it.groupValues[1].trim() }.distinct().toList()
+            if (found.isNotEmpty()) {
+                val existingNotes = noteDao.getAllActive().associateBy { it.title.lowercase() }
+                noteDao.insertLinks(found.map { title ->
+                    NoteLinkEntity(
+                        sourceNoteId = updated.id,
+                        targetTitle = title,
+                        targetId = existingNotes[title.lowercase()]?.id,
+                        targetType = "NOTE"
+                    )
+                })
+            }
         }
     }
 
@@ -326,11 +356,17 @@ class WateeraRepository @Inject constructor(
     suspend fun saveCountdown(countdown: CountdownEntity) = countdownDao.upsert(countdown.copy(updatedAt = System.currentTimeMillis()))
     suspend fun deleteCountdown(id: String) = countdownDao.softDelete(id)
 
-    // Instant FTS4 search
+    // Instant FTS4 search with full special-character & reserved-keyword sanitization
     suspend fun searchGlobal(rawQuery: String): List<GlobalSearchFtsEntity> {
         val trimmed = rawQuery.trim()
         if (trimmed.isEmpty()) return emptyList()
-        val sanitized = trimmed.replace(Regex("[\"']"), "").split(Regex("\\s+")).filter { it.isNotBlank() }.joinToString(" ") { "$it*" }
+        val sanitized = trimmed
+            .replace(ftsSpecialRegex, " ")
+            .split(Regex("\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotBlank() && it.uppercase() !in ftsReserved }
+            .joinToString(" ") { "$it*" }
+        if (sanitized.isBlank()) return emptyList()
         return runCatching { searchDao.search(sanitized) }.getOrDefault(emptyList())
     }
 
@@ -354,34 +390,43 @@ class WateeraRepository @Inject constructor(
     )
 
     suspend fun restoreFromBackupPayload(payload: WateeraBackupPayload) {
-        taskDao.upsertAll(payload.tasks)
-        habitDao.upsertHabits(payload.habits)
-        habitDao.upsertLogs(payload.habitLogs)
-        roadmapDao.upsertRoadmaps(payload.roadmaps)
-        roadmapDao.upsertMilestones(payload.milestones)
-        resourceDao.upsertAll(payload.resources)
-        noteDao.upsertAll(payload.notes)
-        worshipDao.upsertAll(payload.worshipLogs)
-        countdownDao.upsertAll(payload.countdowns)
-        rebuildSearchIndex()
+        database.withTransaction {
+            taskDao.upsertAll(payload.tasks)
+            habitDao.upsertHabits(payload.habits)
+            habitDao.upsertLogs(payload.habitLogs)
+            roadmapDao.upsertRoadmaps(payload.roadmaps)
+            roadmapDao.upsertMilestones(payload.milestones)
+            resourceDao.upsertAll(payload.resources)
+            noteDao.upsertAll(payload.notes)
+            worshipDao.upsertAll(payload.worshipLogs)
+            countdownDao.upsertAll(payload.countdowns)
+            rebuildSearchIndex()
+        }
     }
 
     private suspend fun rebuildSearchIndex() {
-        searchDao.clearAll()
-        taskDao.getAllActive().forEach {
-            searchDao.indexItem(GlobalSearchFtsEntity(it.id, "TASK", it.title, "${it.notes} ${it.projectName}"))
-        }
-        habitDao.getAllActive().forEach {
-            searchDao.indexItem(GlobalSearchFtsEntity(it.id, "HABIT", it.title, it.unit))
-        }
-        roadmapDao.getAllActive().forEach {
-            searchDao.indexItem(GlobalSearchFtsEntity(it.id, "ROADMAP", it.title, it.description))
-        }
-        resourceDao.getAllActive().forEach {
-            searchDao.indexItem(GlobalSearchFtsEntity(it.id, "RESOURCE", it.title, "${it.url} ${it.notes}"))
-        }
-        noteDao.getAllActive().forEach {
-            searchDao.indexItem(GlobalSearchFtsEntity(it.id, "NOTE", it.title, it.plainPreview))
+        database.withTransaction {
+            searchDao.clearAll()
+            val entries = buildList {
+                taskDao.getAllActive().forEach {
+                    add(GlobalSearchFtsEntity(it.id, "TASK", it.title, "${it.notes} ${it.projectName}"))
+                }
+                habitDao.getAllActive().forEach {
+                    add(GlobalSearchFtsEntity(it.id, "HABIT", it.title, it.unit))
+                }
+                roadmapDao.getAllActive().forEach {
+                    add(GlobalSearchFtsEntity(it.id, "ROADMAP", it.title, it.description))
+                }
+                resourceDao.getAllActive().forEach {
+                    add(GlobalSearchFtsEntity(it.id, "RESOURCE", it.title, "${it.url} ${it.notes}"))
+                }
+                noteDao.getAllActive().forEach {
+                    add(GlobalSearchFtsEntity(it.id, "NOTE", it.title, it.plainPreview))
+                }
+            }
+            if (entries.isNotEmpty()) {
+                searchDao.indexAll(entries)
+            }
         }
     }
 

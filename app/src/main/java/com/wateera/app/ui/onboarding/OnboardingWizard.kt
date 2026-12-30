@@ -46,14 +46,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wateera.app.R
 import com.wateera.app.core.feature.FeaturePreset
 import com.wateera.app.core.prayer.CityCatalog
 import com.wateera.app.core.preferences.AppLocaleMode
@@ -67,11 +72,17 @@ fun OnboardingWizard(
     viewModel: WateeraViewModel,
     prefs: UserPreferences
 ) {
-    var step by remember { mutableIntStateOf(0) }
-    var nickname by remember { mutableStateOf(if (prefs.nickname == "بطل") "" else prefs.nickname) }
-    var selectedLocale by remember { mutableStateOf(prefs.localeMode) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var nickname by rememberSaveable { mutableStateOf(if (prefs.nickname == "بطل") "" else prefs.nickname) }
     var selectedPreset by remember { mutableStateOf(FeaturePreset.FULL_POWER) }
+    val selectedTag = if (prefs.useSystemLocale) "" else prefs.appLanguageTag
+    val selectedLocale = when {
+        selectedTag.equals("ar-EG", ignoreCase = true) -> AppLocaleMode.EGYPTIAN
+        selectedTag.startsWith("ar", ignoreCase = true) || selectedTag.startsWith("ur", ignoreCase = true) -> AppLocaleMode.MSA
+        else -> AppLocaleMode.ENGLISH
+    }
     val haptic = LocalHapticFeedback.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -91,13 +102,15 @@ fun OnboardingWizard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "وَتيرة",
+                    stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 TextButton(onClick = { viewModel.completeOnboarding(nickname, selectedLocale) }) {
-                    Text("تخطّي")
+                    Text(stringResource(R.string.onb_skip), maxLines = 1, softWrap = false)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -108,24 +121,23 @@ fun OnboardingWizard(
             Spacer(Modifier.height(20.dp))
 
             Box(modifier = Modifier.weight(1f)) {
-                val isOnboardingRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
                 AnimatedContent(
                     targetState = step,
                     transitionSpec = {
                         com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
                             forward = targetState > initialState,
-                            isRtl = isOnboardingRtl
+                            isRtl = isRtl
                         )
                     },
                     label = "onboarding_step"
                 ) { currentStep ->
                     when (currentStep) {
                         0 -> StepLanguageAndName(
-                            selectedLocale = selectedLocale,
+                            selectedTag = selectedTag,
                             nickname = nickname,
-                            onLocaleChange = {
+                            onLanguageSelect = { tag ->
                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                selectedLocale = it
+                                viewModel.setAppLanguageTag(tag)
                             },
                             onNicknameChange = { nickname = it }
                         )
@@ -139,12 +151,14 @@ fun OnboardingWizard(
                         )
                         2 -> StepThemeStudio(
                             prefs = prefs,
+                            isRtl = isRtl,
                             onSelectPreset = { viewModel.setThemePreset(it) },
                             onSelectMode = { viewModel.setThemeMode(it) },
                             onFontScale = { viewModel.setFontScaleStep(it) }
                         )
                         else -> StepPrayerCity(
                             selectedCityName = prefs.cityName,
+                            isRtl = isRtl,
                             onSelectCity = {
                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 viewModel.setCity(it)
@@ -161,7 +175,7 @@ fun OnboardingWizard(
                         onClick = { step-- },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("رجوع")
+                        Text(stringResource(R.string.onb_back), maxLines = 1, softWrap = false)
                     }
                 }
                 Button(
@@ -171,7 +185,11 @@ fun OnboardingWizard(
                     },
                     modifier = Modifier.weight(if (step > 0) 1.6f else 1f)
                 ) {
-                    Text(if (step < 3) "كمّل" else "يلا نبدأ!")
+                    Text(
+                        stringResource(if (step < 3) R.string.onb_next else R.string.onb_start),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -180,32 +198,50 @@ fun OnboardingWizard(
 
 @Composable
 private fun StepLanguageAndName(
-    selectedLocale: AppLocaleMode,
+    selectedTag: String,
     nickname: String,
-    onLocaleChange: (AppLocaleMode) -> Unit,
+    onLanguageSelect: (String) -> Unit,
     onNicknameChange: (String) -> Unit
 ) {
+    val autoLabel = stringResource(R.string.studio_language_system)
+    val languages = remember(autoLabel) {
+        listOf(
+            "" to autoLabel,
+            "ar-EG" to "العربية (مصر)",
+            "ar" to "العربية (الفصحى)",
+            "en" to "English",
+            "fr" to "Français",
+            "tr" to "Türkçe",
+            "id" to "Bahasa Indonesia",
+            "ur" to "اردو"
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "أهلاً بيك في وتيرة \uD83D\uDC4B",
+            stringResource(R.string.onb_welcome_title),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            "\u200Fتطبيقك اليومي الأوفلاين للمهام، العادات، العبادة، والدفتر.",
+            stringResource(R.string.onb_welcome_sub),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(6.dp))
-        Text("اختار اللغة واللهجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        AppLocaleMode.entries.forEach { mode ->
-            val selected = mode == selectedLocale
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.onb_pick_lang),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        languages.forEach { (tag, label) ->
+            val selected = if (tag.isEmpty()) selectedTag.isBlank() else selectedTag.equals(tag, ignoreCase = true)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -214,17 +250,17 @@ private fun StepLanguageAndName(
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                         shape = RoundedCornerShape(18.dp)
                     )
-                    .clickable { onLocaleChange(mode) },
+                    .clickable { onLanguageSelect(tag) },
                 colors = CardDefaults.cardColors(
                     containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface
                 ),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(mode.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (selected) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -232,7 +268,7 @@ private fun StepLanguageAndName(
         OutlinedTextField(
             value = nickname,
             onValueChange = onNicknameChange,
-            label = { Text("تحب أناديك بإيه؟ (اختياري)") },
+            label = { Text(stringResource(R.string.onb_nickname_label)) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             singleLine = true
@@ -246,10 +282,15 @@ private fun StepPresets(
     onPresetSelect: (FeaturePreset) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("اختار وتيرة يومك", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("تقدر تغيّر وتشغّل أو تقفل أي ميزة في أي وقت من الإعدادات.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.onb_preset_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.onb_preset_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
-        listOf(FeaturePreset.CALM_MINIMALIST, FeaturePreset.FULL_POWER, FeaturePreset.STUDENT_LEARNER).forEach { preset ->
+        val presets = listOf(
+            Triple(FeaturePreset.CALM_MINIMALIST, R.string.onb_preset_calm_title, R.string.onb_preset_calm_desc),
+            Triple(FeaturePreset.FULL_POWER, R.string.onb_preset_full_title, R.string.onb_preset_full_desc),
+            Triple(FeaturePreset.STUDENT_LEARNER, R.string.onb_preset_student_title, R.string.onb_preset_student_desc)
+        )
+        presets.forEach { (preset, titleRes, descRes) ->
             val selected = preset == selectedPreset
             Card(
                 modifier = Modifier
@@ -267,9 +308,9 @@ private fun StepPresets(
             ) {
                 Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(preset.titleArEg, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
-                        Text(preset.descArEg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(descRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (selected) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -281,23 +322,30 @@ private fun StepPresets(
 @Composable
 private fun StepThemeStudio(
     prefs: UserPreferences,
+    isRtl: Boolean,
     onSelectPreset: (String) -> Unit,
     onSelectMode: (ThemeMode) -> Unit,
     onFontScale: (Int) -> Unit
 ) {
+    val sizeLabels = listOf(
+        stringResource(R.string.onb_size_small),
+        stringResource(R.string.onb_size_normal),
+        stringResource(R.string.onb_size_large),
+        stringResource(R.string.onb_size_xlarge)
+    )
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("المظهر والستايل", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("وضع الإضاءة", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.onb_theme_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.onb_theme_mode), style = MaterialTheme.typography.titleMedium)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ThemeMode.entries) { mode ->
                 FilterChip(
                     selected = prefs.themeMode == mode,
                     onClick = { onSelectMode(mode) },
-                    label = { Text(mode.labelAr) }
+                    label = { Text(if (isRtl) mode.labelAr else mode.labelEn) }
                 )
             }
         }
-        Text("الهويات اللونية (3 ثيمات حيوية)", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.onb_theme_palettes), style = MaterialTheme.typography.titleMedium)
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 4.dp)
@@ -321,11 +369,14 @@ private fun StepThemeStudio(
                         Box(Modifier.size(22.dp).clip(CircleShape).background(theme.secondary))
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(theme.nameAr, style = MaterialTheme.typography.labelMedium)
+                    Text(if (isRtl) theme.nameAr else theme.nameEn, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
-        Text("حجم الخط: ${listOf("صغير", "عادي", "كبير", "أكبر")[prefs.fontScaleStep.coerceIn(0, 3)]}", style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.onb_font_size, sizeLabels[prefs.fontScaleStep.coerceIn(0, 3)]),
+            style = MaterialTheme.typography.titleMedium
+        )
         Slider(
             value = prefs.fontScaleStep.toFloat(),
             onValueChange = { onFontScale(it.toInt()) },
@@ -338,11 +389,12 @@ private fun StepThemeStudio(
 @Composable
 private fun StepPrayerCity(
     selectedCityName: String,
+    isRtl: Boolean,
     onSelectCity: (com.wateera.app.core.prayer.CityPreset) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("إعدادات الصلاة والتنبيهات", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("اختار مدينتك لحساب مواقيت الصلاة والقبلة 100% أوفلاين بدون إنترنت.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.onb_prayer_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.onb_prayer_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(CityCatalog.cities, key = { it.nameEn }) { city ->
                 val selected = city.nameAr == selectedCityName
@@ -361,8 +413,12 @@ private fun StepPrayerCity(
                         Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(city.nameAr, style = MaterialTheme.typography.titleMedium)
-                            Text(city.defaultMethod.labelAr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (isRtl) city.nameAr else city.nameEn, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (isRtl) city.defaultMethod.labelAr else city.defaultMethod.labelEn,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         if (selected) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }

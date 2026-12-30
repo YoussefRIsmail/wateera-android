@@ -3,7 +3,7 @@
   <h1>Wateera (وَتيرة) — Native Android</h1>
   <p><strong>Calm, Offline-First Personal Productivity, Habits, Worship &amp; Knowledge Companion</strong></p>
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/version-v3.4.0-0D9488?style=for-the-badge" />
+    <img alt="Version" src="https://img.shields.io/badge/version-v3.8.0-0D9488?style=for-the-badge" />
     <img alt="Platform" src="https://img.shields.io/badge/Android-API%2026–36-1B262A?style=for-the-badge" />
     <img alt="Stack" src="https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203%20Expressive-6366F1?style=for-the-badge" />
     <img alt="Locales" src="https://img.shields.io/badge/Locales-7%20Languages-F59E0B?style=for-the-badge" />
@@ -101,8 +101,8 @@ All lint, unit tests, R8 shrinking, and APK signing run strictly in **GitHub Act
 - **Unit Test Suite:** `ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GitHubAnnouncementManagerTest`, `ArabicTaskNlpParserTest`, `GoogleDriveSyncErrorTest`, `DeveloperAuthGuardTest`, `SafeIntentHelperTest`, `ApkIntegrityAndCipherTest`, `WateeraCoreTest`.
 - **Ship a New Release:**
   ```bash
-  git tag v3.4.0
-  git push origin v3.4.0
+  git tag v3.8.0
+  git push origin v3.8.0
   ```
   GitHub Actions publishes **only** the signed `app-release.apk` with Arabic release notes extracted from [`CHANGELOG_AR.md`](CHANGELOG_AR.md).
 

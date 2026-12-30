@@ -1,11 +1,16 @@
 package com.wateera.app.core.audio
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,15 +29,40 @@ enum class AmbientTrack(val labelArEg: String, val labelEn: String) {
 
 /**
  * 100% offline procedural ambient audio engine using AudioTrack.
- * Zero network dependencies, zero missing raw assets, smooth real-time volume control.
+ * Uses a managed SupervisorJob scope, STATE_INITIALIZED guard, and AudioFocusRequest.
  */
 @Singleton
-class AmbientAudioPlayer @Inject constructor() {
+class AmbientAudioPlayer @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
     private val sampleRate = 22050
+    private val playerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var audioJob: Job? = null
     private var currentTrack: AmbientTrack = AmbientTrack.NONE
     @Volatile
     private var volume: Float = 0.45f
+    @Volatile
+    private var duckMultiplier: Float = 1.0f
+
+    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> stop()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> stop()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> duckMultiplier = 0.25f
+            AudioManager.AUDIOFOCUS_GAIN -> duckMultiplier = 1.0f
+        }
+    }
+
+    private val focusRequest: AudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+        )
+        .setOnAudioFocusChangeListener(focusChangeListener)
+        .build()
 
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
@@ -44,7 +74,16 @@ class AmbientAudioPlayer @Inject constructor() {
         currentTrack = track
         if (track == AmbientTrack.NONE) return
 
-        audioJob = CoroutineScope(Dispatchers.Default).launch {
+        val granted = runCatching {
+            audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        }.getOrDefault(false)
+        if (!granted) {
+            currentTrack = AmbientTrack.NONE
+            return
+        }
+        duckMultiplier = 1.0f
+
+        audioJob = playerScope.launch {
             val minBuf = AudioTrack.getMinBufferSize(
                 sampleRate,
                 AudioFormat.CHANNEL_OUT_MONO,
@@ -69,13 +108,20 @@ class AmbientAudioPlayer @Inject constructor() {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
 
+            if (audioTrack.state != AudioTrack.STATE_INITIALIZED) {
+                runCatching { audioTrack.release() }
+                runCatching { audioManager.abandonAudioFocusRequest(focusRequest) }
+                currentTrack = AmbientTrack.NONE
+                return@launch
+            }
+
             val buffer = ShortArray(1024)
             var lastOut = 0.0
             var phase = 0.0
             audioTrack.play()
             try {
                 while (isActive) {
-                    val v = volume
+                    val v = volume * duckMultiplier
                     for (i in buffer.indices) {
                         val white = Random.nextDouble(-1.0, 1.0)
                         val sample = when (track) {
@@ -109,13 +155,13 @@ class AmbientAudioPlayer @Inject constructor() {
                 }
             } finally {
                 runCatching { audioTrack.stop() }
-                audioTrack.release()
+                runCatching { audioTrack.release() }
             }
         }
     }
 
     fun playCompletionChime() {
-        CoroutineScope(Dispatchers.Default).launch {
+        playerScope.launch {
             val durationSamples = sampleRate / 2
             val pcm = ShortArray(durationSamples) { i ->
                 val t = i.toDouble() / sampleRate
@@ -161,5 +207,7 @@ class AmbientAudioPlayer @Inject constructor() {
         audioJob?.cancel()
         audioJob = null
         currentTrack = AmbientTrack.NONE
+        duckMultiplier = 1.0f
+        runCatching { audioManager.abandonAudioFocusRequest(focusRequest) }
     }
 }

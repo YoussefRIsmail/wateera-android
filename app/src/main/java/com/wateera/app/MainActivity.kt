@@ -57,7 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -157,23 +157,11 @@ class MainActivity : AppCompatActivity() {
         handleIncomingIntent(intent)
 
         setContent {
-            val prefs by viewModel.prefs.collectAsState()
-            val flags by viewModel.featureFlags.collectAsState()
-            val tasks by viewModel.tasks.collectAsState()
-            val trashedTasks by viewModel.trashedTasks.collectAsState()
-            val habits by viewModel.habits.collectAsState()
-            val habitLogs by viewModel.habitLogs.collectAsState()
-            val roadmaps by viewModel.roadmaps.collectAsState()
-            val milestones by viewModel.milestones.collectAsState()
-            val resources by viewModel.resources.collectAsState()
-            val notes by viewModel.notes.collectAsState()
-            val trashedNotes by viewModel.trashedNotes.collectAsState()
-            val todayWorship by viewModel.todayWorship.collectAsState()
-            val countdowns by viewModel.countdowns.collectAsState()
-            val pomodoro by viewModel.pomodoro.collectAsState()
-            val searchResults by viewModel.searchResults.collectAsState()
-            val appUnlocked by viewModel.appUnlocked.collectAsState()
-            val updateState by viewModel.updateState.collectAsState()
+            val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+            val flags by viewModel.featureFlags.collectAsStateWithLifecycle()
+            val appUnlocked by viewModel.appUnlocked.collectAsStateWithLifecycle()
+            val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+            val todayEpochDay by viewModel.todayEpochDay.collectAsStateWithLifecycle()
 
             val snackbarHostState = remember { SnackbarHostState() }
 
@@ -195,6 +183,7 @@ class MainActivity : AppCompatActivity() {
             androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        viewModel.refreshTodayIfChanged()
                         com.wateera.app.core.push.AnnouncementCheckWorker.enqueueImmediate(
                             context = this@MainActivity,
                             force = false
@@ -321,8 +310,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                val prayerTimes = remember(prefs.latitude, prefs.longitude, prefs.calculationMethod, prefs.hanafiAsr) {
-                    viewModel.computeTodayPrayers(prefs)
+                val prayerTimes = remember(todayEpochDay, prefs.latitude, prefs.longitude, prefs.calculationMethod, prefs.hanafiAsr) {
+                    viewModel.computeTodayPrayers(prefs, java.time.LocalDate.ofEpochDay(todayEpochDay))
                 }
 
                 val floatingItems = enabledTabs.map { tab ->
@@ -348,11 +337,13 @@ class MainActivity : AppCompatActivity() {
                             label = "tab_content"
                         ) { tab ->
                             when (tab) {
-                                WateeraTab.TODAY -> TodayScreen(
+                                WateeraTab.TODAY -> {
+                                    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+                                    TodayScreen(
                                     prefs = prefs,
                                     flags = flags,
                                     tasks = tasks,
-                                    todayEpochDay = viewModel.todayEpochDay,
+                                    todayEpochDay = todayEpochDay,
                                     onToggleTask = { viewModel.toggleTaskComplete(it) },
                                     onSnoozeTask = { viewModel.snoozeTask(it) },
                                     onDeleteTask = { viewModel.deleteTask(it) },
@@ -364,7 +355,13 @@ class MainActivity : AppCompatActivity() {
                                     onReplan = { viewModel.replanRemaining() },
                                     prayerTimes = prayerTimes
                                 )
-                                WateeraTab.RHYTHM -> com.wateera.app.ui.hubs.RhythmScreen(
+                                }
+                                WateeraTab.RHYTHM -> {
+                                    val todayWorship by viewModel.todayWorship.collectAsStateWithLifecycle()
+                                    val habits by viewModel.habits.collectAsStateWithLifecycle()
+                                    val habitLogs by viewModel.habitLogs.collectAsStateWithLifecycle()
+                                    val countdowns by viewModel.countdowns.collectAsStateWithLifecycle()
+                                    com.wateera.app.ui.hubs.RhythmScreen(
                                     prefs = prefs,
                                     flags = flags,
                                     prayerTimes = prayerTimes,
@@ -372,7 +369,7 @@ class MainActivity : AppCompatActivity() {
                                     habits = habits,
                                     logs = habitLogs,
                                     countdowns = countdowns,
-                                    todayEpochDay = viewModel.todayEpochDay,
+                                    todayEpochDay = todayEpochDay,
                                     onToggleHabit = { h, d, inc -> viewModel.toggleHabit(h, d, inc) },
                                     onFreezeHabit = { h -> viewModel.freezeHabit(h) },
                                     onSaveHabit = { viewModel.saveHabit(it) },
@@ -385,11 +382,19 @@ class MainActivity : AppCompatActivity() {
                                     onSetQadaTotal = { viewModel.setQadaFastingTotal(it) },
                                     onSetRamadanMode = { viewModel.setRamadanMode(it) }
                                 )
-                                WateeraTab.GROWTH -> com.wateera.app.ui.hubs.GrowthScreen(
+                                }
+                                WateeraTab.GROWTH -> {
+                                    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+                                    val pomodoro by viewModel.pomodoro.collectAsStateWithLifecycle()
+                                    val notes by viewModel.notes.collectAsStateWithLifecycle()
+                                    val roadmaps by viewModel.roadmaps.collectAsStateWithLifecycle()
+                                    val milestones by viewModel.milestones.collectAsStateWithLifecycle()
+                                    val resources by viewModel.resources.collectAsStateWithLifecycle()
+                                    com.wateera.app.ui.hubs.GrowthScreen(
                                     flags = flags,
                                     tasks = tasks,
                                     prayerTimes = prayerTimes,
-                                    todayEpochDay = viewModel.todayEpochDay,
+                                    todayEpochDay = todayEpochDay,
                                     pomodoro = pomodoro,
                                     notes = notes,
                                     roadmaps = roadmaps,
@@ -413,6 +418,7 @@ class MainActivity : AppCompatActivity() {
                                     onSaveResource = { viewModel.saveResource(it) },
                                     onDeleteResource = { viewModel.deleteResource(it) }
                                 )
+                                }
                                 WateeraTab.STUDIO -> SettingsScreen(
                                     viewModel = viewModel,
                                     prefs = prefs,
@@ -491,6 +497,9 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (showSearchSheet) {
+                    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+                    val trashedTasks by viewModel.trashedTasks.collectAsStateWithLifecycle()
+                    val trashedNotes by viewModel.trashedNotes.collectAsStateWithLifecycle()
                     GlobalSearchAndTrashSheet(
                         results = searchResults,
                         trashedTasks = trashedTasks,
@@ -503,7 +512,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val availableUpdate = updateState as? UpdateCheckResult.UpdateAvailable
-                val downloadProgress by viewModel.updateDownloadProgress.collectAsState()
+                val downloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
                 if (availableUpdate != null) {
                     AlertDialog(
                         onDismissRequest = { viewModel.dismissUpdateDialog() },

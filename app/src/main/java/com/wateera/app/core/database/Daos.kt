@@ -180,6 +180,9 @@ interface SearchDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun indexItem(entry: GlobalSearchFtsEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun indexAll(entries: List<GlobalSearchFtsEntity>)
+
     @Query("DELETE FROM global_search_fts WHERE entityId = :entityId")
     suspend fun removeByEntityId(entityId: String)
 

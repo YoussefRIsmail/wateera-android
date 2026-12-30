@@ -63,7 +63,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -125,13 +125,13 @@ fun SettingsScreen(
     var passphrase by remember { mutableStateOf("") }
     var pendingNativeAccount by remember { mutableStateOf<SignedInAccount?>(null) }
 
-    val updateState by viewModel.updateState.collectAsState()
-    val downloadProgress by viewModel.updateDownloadProgress.collectAsState()
-    val deviceRegistry by viewModel.deviceRegistry.collectAsState()
-    val signedInAccount by viewModel.signedInAccount.collectAsState()
-    val syncBusy by viewModel.syncBusy.collectAsState()
-    val announcements by viewModel.announcements.collectAsState()
-    val checkingAnnouncements by viewModel.checkingAnnouncements.collectAsState()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val downloadProgress by viewModel.updateDownloadProgress.collectAsStateWithLifecycle()
+    val deviceRegistry by viewModel.deviceRegistry.collectAsStateWithLifecycle()
+    val signedInAccount by viewModel.signedInAccount.collectAsStateWithLifecycle()
+    val syncBusy by viewModel.syncBusy.collectAsStateWithLifecycle()
+    val announcements by viewModel.announcements.collectAsStateWithLifecycle()
+    val checkingAnnouncements by viewModel.checkingAnnouncements.collectAsStateWithLifecycle()
     val isMaster = signedInAccount?.email?.trim()?.equals(WATEERA_MASTER_EMAIL, ignoreCase = true) == true
     val (exactOk, batteryOk) = remember { viewModel.getAlarmHealth() }
     val (oemTitle, oemAdvice) = remember { OemBatteryHelper.guidanceForCurrentDevice() }
