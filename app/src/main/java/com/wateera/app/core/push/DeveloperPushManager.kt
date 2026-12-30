@@ -113,8 +113,8 @@ object DeveloperPushManager {
             .setAutoCancel(true)
             .setContentIntent(pi)
 
-        if (actionLabel.isNotBlank() && actionUrl.isNotBlank()) {
-            val actIntent = Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl))
+        if (actionLabel.isNotBlank() && com.wateera.app.core.security.SafeIntentHelper.isSafeHttpsUrl(actionUrl)) {
+            val actIntent = Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl.trim()))
             val actPi = PendingIntent.getActivity(
                 context,
                 ((System.currentTimeMillis() + 1) and 0xFFFF).toInt(),

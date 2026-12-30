@@ -645,6 +645,16 @@ fun SettingsScreen(
                                     Text("إخفاء المحتوى في التطبيقات الأخيرة")
                                     com.wateera.app.ui.components.WateeraSwitch(checked = prefs.privacyBlurEnabled, onCheckedChange = { viewModel.setPrivacyBlur(it) })
                                 }
+                                val integrity = remember(context) { com.wateera.app.core.security.ApkIntegrityVerifier.verify(context) }
+                                Text(
+                                    text = when {
+                                        integrity.isVerifiedOfficial -> "توقيع التطبيق الرسمي موثّق (SHA-256) ✓"
+                                        integrity.isDebugBuild -> "نسخة تطوير (Debug Build)"
+                                        else -> "تحذير: توقيع التطبيق لا يطابق الإصدار الرسمي"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (integrity.isVerifiedOfficial) semantics.success else semantics.warning
+                                )
                             }
                         }
                     }
