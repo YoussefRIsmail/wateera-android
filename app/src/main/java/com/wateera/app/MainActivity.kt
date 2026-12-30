@@ -92,6 +92,11 @@ import com.wateera.app.ui.search.GlobalSearchAndTrashSheet
 import com.wateera.app.ui.settings.SettingsScreen
 import com.wateera.app.ui.today.TodayScreen
 import com.wateera.app.ui.worship.WorshipScreen
+import com.wateera.app.feature.growth.GrowthViewModel
+import com.wateera.app.feature.rhythm.RhythmViewModel
+import com.wateera.app.feature.today.TodayViewModel
+import com.wateera.app.navigation.WateeraHubTab
+import com.wateera.app.navigation.WateeraRouter
 import dagger.hilt.android.AndroidEntryPoint
 
 private enum class WateeraTab(@StringRes val labelRes: Int, val icon: ImageVector) {
@@ -105,6 +110,9 @@ private enum class WateeraTab(@StringRes val labelRes: Int, val icon: ImageVecto
 class MainActivity : AppCompatActivity() {
 
     private val viewModel: WateeraViewModel by viewModels()
+    private val todayViewModel: TodayViewModel by viewModels()
+    private val rhythmViewModel: RhythmViewModel by viewModels()
+    private val growthViewModel: GrowthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -342,99 +350,99 @@ class MainActivity : AppCompatActivity() {
                         ) { tab ->
                             when (tab) {
                                 WateeraTab.TODAY -> {
-                                    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+                                    val tasks by todayViewModel.tasks.collectAsStateWithLifecycle()
                                     TodayScreen(
-                                    prefs = prefs,
-                                    flags = flags,
-                                    tasks = tasks,
-                                    todayEpochDay = todayEpochDay,
-                                    onToggleTask = { viewModel.toggleTaskComplete(it) },
-                                    onSnoozeTask = { viewModel.snoozeTask(it) },
-                                    onDeleteTask = { viewModel.deleteTask(it) },
-                                    onApplyTemplate = { viewModel.applyQuickTemplate(it) },
-                                    onToggleGroupByPrayer = { viewModel.setGroupByPrayer(it) },
-                                    onOpenSearch = { showSearchSheet = true },
-                                    onRollToTomorrow = { viewModel.rollIncompleteToTomorrow() },
-                                    onSaveReflection = { note -> viewModel.updateWorship { w -> w.copy(muhasabahNote = note) } },
-                                    onReplan = { viewModel.replanRemaining() },
-                                    prayerTimes = prayerTimes,
-                                    onStartFocus = { task ->
-                                        viewModel.startPomodoroForTask(task)
-                                        pendingGrowthSubTab = "pomodoro"
-                                        navNonce++
-                                        navigateToTab(WateeraTab.GROWTH)
-                                    }
-                                )
+                                        prefs = prefs,
+                                        flags = flags,
+                                        tasks = tasks,
+                                        todayEpochDay = todayEpochDay,
+                                        onToggleTask = { todayViewModel.toggleTaskComplete(it) },
+                                        onSnoozeTask = { todayViewModel.snoozeTask(it) },
+                                        onDeleteTask = { todayViewModel.deleteTask(it) },
+                                        onApplyTemplate = { todayViewModel.applyQuickTemplate(it) },
+                                        onToggleGroupByPrayer = { todayViewModel.setGroupByPrayer(it) },
+                                        onOpenSearch = { showSearchSheet = true },
+                                        onRollToTomorrow = { todayViewModel.rollIncompleteToTomorrow() },
+                                        onSaveReflection = { note -> todayViewModel.saveEveningReflection(note) },
+                                        onReplan = { todayViewModel.replanRemaining() },
+                                        prayerTimes = prayerTimes,
+                                        onStartFocus = { task ->
+                                            growthViewModel.startPomodoroForTask(task)
+                                            pendingGrowthSubTab = "pomodoro"
+                                            navNonce++
+                                            navigateToTab(WateeraTab.GROWTH)
+                                        }
+                                    )
                                 }
                                 WateeraTab.RHYTHM -> {
-                                    val todayWorship by viewModel.todayWorship.collectAsStateWithLifecycle()
-                                    val habits by viewModel.habits.collectAsStateWithLifecycle()
-                                    val habitLogs by viewModel.habitLogs.collectAsStateWithLifecycle()
-                                    val countdowns by viewModel.countdowns.collectAsStateWithLifecycle()
+                                    val todayWorship by rhythmViewModel.todayWorship.collectAsStateWithLifecycle()
+                                    val habits by rhythmViewModel.habits.collectAsStateWithLifecycle()
+                                    val habitLogs by rhythmViewModel.habitLogs.collectAsStateWithLifecycle()
+                                    val countdowns by rhythmViewModel.countdowns.collectAsStateWithLifecycle()
                                     com.wateera.app.ui.hubs.RhythmScreen(
-                                    prefs = prefs,
-                                    flags = flags,
-                                    prayerTimes = prayerTimes,
-                                    worshipLog = todayWorship,
-                                    habits = habits,
-                                    logs = habitLogs,
-                                    countdowns = countdowns,
-                                    todayEpochDay = todayEpochDay,
-                                    onToggleHabit = { h, d, inc -> viewModel.toggleHabit(h, d, inc) },
-                                    onFreezeHabit = { h -> viewModel.freezeHabit(h) },
-                                    onSaveHabit = { viewModel.saveHabit(it) },
-                                    onDeleteHabit = { viewModel.deleteHabit(it) },
-                                    onSaveCountdown = { viewModel.saveCountdown(it) },
-                                    onDeleteCountdown = { viewModel.deleteCountdown(it) },
-                                    onUpdateWorship = { viewModel.updateWorship(it) },
-                                    onSetExcusedPause = { viewModel.setExcusedPause(it) },
-                                    onSetKhatmahDays = { viewModel.setKhatmahTargetDays(it) },
-                                    onSetQadaTotal = { viewModel.setQadaFastingTotal(it) },
-                                    onSetRamadanMode = { viewModel.setRamadanMode(it) },
-                                    initialSubTab = pendingRhythmSubTab,
-                                    navNonce = navNonce
-                                )
+                                        prefs = prefs,
+                                        flags = flags,
+                                        prayerTimes = prayerTimes,
+                                        worshipLog = todayWorship,
+                                        habits = habits,
+                                        logs = habitLogs,
+                                        countdowns = countdowns,
+                                        todayEpochDay = todayEpochDay,
+                                        onToggleHabit = { h, d, inc -> rhythmViewModel.toggleHabit(h, d, inc) },
+                                        onFreezeHabit = { h -> rhythmViewModel.freezeHabit(h) },
+                                        onSaveHabit = { rhythmViewModel.saveHabit(it) },
+                                        onDeleteHabit = { rhythmViewModel.deleteHabit(it) },
+                                        onSaveCountdown = { rhythmViewModel.saveCountdown(it) },
+                                        onDeleteCountdown = { rhythmViewModel.deleteCountdown(it) },
+                                        onUpdateWorship = { rhythmViewModel.updateWorship(it) },
+                                        onSetExcusedPause = { rhythmViewModel.setExcusedPause(it) },
+                                        onSetKhatmahDays = { rhythmViewModel.setKhatmahTargetDays(it) },
+                                        onSetQadaTotal = { rhythmViewModel.setQadaFastingTotal(it) },
+                                        onSetRamadanMode = { rhythmViewModel.setRamadanMode(it) },
+                                        initialSubTab = pendingRhythmSubTab,
+                                        navNonce = navNonce
+                                    )
                                 }
                                 WateeraTab.GROWTH -> {
-                                    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
-                                    val pomodoro by viewModel.pomodoro.collectAsStateWithLifecycle()
-                                    val notes by viewModel.notes.collectAsStateWithLifecycle()
-                                    val roadmaps by viewModel.roadmaps.collectAsStateWithLifecycle()
-                                    val milestones by viewModel.milestones.collectAsStateWithLifecycle()
-                                    val resources by viewModel.resources.collectAsStateWithLifecycle()
+                                    val tasks by todayViewModel.tasks.collectAsStateWithLifecycle()
+                                    val pomodoro by growthViewModel.pomodoro.collectAsStateWithLifecycle()
+                                    val notes by growthViewModel.notes.collectAsStateWithLifecycle()
+                                    val roadmaps by growthViewModel.roadmaps.collectAsStateWithLifecycle()
+                                    val milestones by growthViewModel.milestones.collectAsStateWithLifecycle()
+                                    val resources by growthViewModel.resources.collectAsStateWithLifecycle()
                                     com.wateera.app.ui.hubs.GrowthScreen(
-                                    flags = flags,
-                                    tasks = tasks,
-                                    prayerTimes = prayerTimes,
-                                    todayEpochDay = todayEpochDay,
-                                    pomodoro = pomodoro,
-                                    notes = notes,
-                                    roadmaps = roadmaps,
-                                    milestones = milestones,
-                                    resources = resources,
-                                    parseBlocks = { viewModel.repository.parseBlocks(it) },
-                                    onReplan = { viewModel.replanRemaining() },
-                                    onToggleTask = { viewModel.toggleTaskComplete(it) },
-                                    onTogglePomodoro = { viewModel.togglePomodoro() },
-                                    onResetPomodoro = { m, b -> viewModel.resetPomodoro(m, b) },
-                                    onAddFiveMinutes = { viewModel.addFiveMinutesPomodoro() },
-                                    onAmbientTrack = { viewModel.setAmbientTrack(it) },
-                                    onAmbientVolume = { viewModel.setAmbientVolume(it) },
-                                    onSaveNote = { n, b -> viewModel.saveNote(n, b) },
-                                    onDeleteNote = { viewModel.deleteNote(it) },
-                                    onGetOrCreateDailyNote = { viewModel.getOrCreateDailyNote() },
-                                    onExportNote = { ctx, n, pdf -> viewModel.exportNoteAndShare(ctx, n, pdf) },
-                                    onSaveRoadmap = { viewModel.saveRoadmap(it) },
-                                    onDeleteRoadmap = { viewModel.deleteRoadmap(it) },
-                                    onSaveMilestone = { viewModel.saveMilestone(it) },
-                                    onSaveResource = { viewModel.saveResource(it) },
-                                    onDeleteResource = { viewModel.deleteResource(it) },
-                                    onClearLinkedTask = { viewModel.clearPomodoroTaskLink() },
-                                    onScheduleMilestoneToday = { rm, m -> viewModel.scheduleMilestoneToday(rm, m) },
-                                    onNoteEditingChanged = { isEditingNote = it },
-                                    initialSubTab = pendingGrowthSubTab,
-                                    navNonce = navNonce
-                                )
+                                        flags = flags,
+                                        tasks = tasks,
+                                        prayerTimes = prayerTimes,
+                                        todayEpochDay = todayEpochDay,
+                                        pomodoro = pomodoro,
+                                        notes = notes,
+                                        roadmaps = roadmaps,
+                                        milestones = milestones,
+                                        resources = resources,
+                                        parseBlocks = { growthViewModel.parseBlocks(it) },
+                                        onReplan = { todayViewModel.replanRemaining() },
+                                        onToggleTask = { todayViewModel.toggleTaskComplete(it) },
+                                        onTogglePomodoro = { growthViewModel.togglePomodoro() },
+                                        onResetPomodoro = { m, b -> growthViewModel.resetPomodoro(m, b) },
+                                        onAddFiveMinutes = { growthViewModel.addFiveMinutesPomodoro() },
+                                        onAmbientTrack = { growthViewModel.setAmbientTrack(it) },
+                                        onAmbientVolume = { growthViewModel.setAmbientVolume(it) },
+                                        onSaveNote = { n, b -> growthViewModel.saveNote(n, b) },
+                                        onDeleteNote = { growthViewModel.deleteNote(it) },
+                                        onGetOrCreateDailyNote = { growthViewModel.getOrCreateDailyNote() },
+                                        onExportNote = { ctx, n, pdf -> growthViewModel.exportNoteAndShare(ctx, n, pdf) },
+                                        onSaveRoadmap = { growthViewModel.saveRoadmap(it) },
+                                        onDeleteRoadmap = { growthViewModel.deleteRoadmap(it) },
+                                        onSaveMilestone = { growthViewModel.saveMilestone(it) },
+                                        onSaveResource = { growthViewModel.saveResource(it) },
+                                        onDeleteResource = { growthViewModel.deleteResource(it) },
+                                        onClearLinkedTask = { growthViewModel.clearPomodoroTaskLink() },
+                                        onScheduleMilestoneToday = { rm, m -> growthViewModel.scheduleMilestoneToday(rm, m) },
+                                        onNoteEditingChanged = { isEditingNote = it },
+                                        initialSubTab = pendingGrowthSubTab,
+                                        navNonce = navNonce
+                                    )
                                 }
                                 WateeraTab.STUDIO -> SettingsScreen(
                                     viewModel = viewModel,
@@ -498,7 +506,7 @@ class MainActivity : AppCompatActivity() {
                 if (showQuickAdd) {
                     QuickAddTaskSheet(
                         onDismiss = { showQuickAdd = false },
-                        onAddNlp = { viewModel.addTaskFromNlp(it) },
+                        onAddNlp = { todayViewModel.addTaskFromNlp(it) },
                         onOpenVoiceRamble = {
                             showQuickAdd = false
                             showVoiceRamble = true
@@ -509,7 +517,7 @@ class MainActivity : AppCompatActivity() {
                 if (showVoiceRamble) {
                     VoiceRambleSheet(
                         onDismiss = { showVoiceRamble = false },
-                        onConfirmBatch = { viewModel.addTasksBatch(it) }
+                        onConfirmBatch = { todayViewModel.addTasksBatch(it) }
                     )
                 }
 
@@ -526,28 +534,20 @@ class MainActivity : AppCompatActivity() {
                         onRestoreNote = { viewModel.restoreNote(it) },
                         onSelectResult = { item ->
                             showSearchSheet = false
-                            when (item.entityType) {
-                                "TASK" -> navigateToTab(WateeraTab.TODAY)
-                                "HABIT" -> {
-                                    pendingRhythmSubTab = "habits"
+                            val route = WateeraRouter.routeForSearchResult(item)
+                            when (route.tab) {
+                                WateeraHubTab.TODAY -> navigateToTab(WateeraTab.TODAY)
+                                WateeraHubTab.RHYTHM -> {
+                                    pendingRhythmSubTab = route.subTab
                                     navNonce++
                                     navigateToTab(WateeraTab.RHYTHM)
                                 }
-                                "NOTE" -> {
-                                    pendingGrowthSubTab = "notebook"
+                                WateeraHubTab.GROWTH -> {
+                                    pendingGrowthSubTab = route.subTab
                                     navNonce++
                                     navigateToTab(WateeraTab.GROWTH)
                                 }
-                                "ROADMAP" -> {
-                                    pendingGrowthSubTab = "roadmaps"
-                                    navNonce++
-                                    navigateToTab(WateeraTab.GROWTH)
-                                }
-                                "RESOURCE" -> {
-                                    pendingGrowthSubTab = "resources"
-                                    navNonce++
-                                    navigateToTab(WateeraTab.GROWTH)
-                                }
+                                WateeraHubTab.STUDIO -> navigateToTab(WateeraTab.STUDIO)
                             }
                         },
                         onDismiss = { showSearchSheet = false }

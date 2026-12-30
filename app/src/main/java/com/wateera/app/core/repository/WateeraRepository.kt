@@ -52,8 +52,6 @@ class WateeraRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val backlinkRegex = Regex("""\[\[([^\[\]]+)]]""")
-    private val ftsReserved = setOf("AND", "OR", "NOT", "NEAR")
-    private val ftsSpecialRegex = Regex("""["'*:()\-^+]""")
 
     // Flows
     val tasks: Flow<List<TaskEntity>> = taskDao.observeActive()
@@ -129,37 +127,8 @@ class WateeraRepository @Inject constructor(
         return next
     }
 
-    private fun computeNextRecurrenceEpochDay(baseEpochDay: Long, rawRule: String): Long? {
-        val rule = rawRule.trim().uppercase()
-        val baseDate = LocalDate.ofEpochDay(baseEpochDay)
-        return when {
-            rule == "DAILY" -> baseDate.plusDays(1).toEpochDay()
-            rule.startsWith("WEEKLY:") -> {
-                val days = rule.removePrefix("WEEKLY:")
-                    .split(",")
-                    .mapNotNull { it.trim().toIntOrNull() }
-                    .filter { it in 1..7 }
-                    .toSet()
-                if (days.isEmpty()) baseDate.plusWeeks(1).toEpochDay()
-                else {
-                    var candidate = baseDate.plusDays(1)
-                    repeat(7) {
-                        if (candidate.dayOfWeek.value in days) return candidate.toEpochDay()
-                        candidate = candidate.plusDays(1)
-                    }
-                    baseDate.plusWeeks(1).toEpochDay()
-                }
-            }
-            rule == "WEEKLY" -> baseDate.plusWeeks(1).toEpochDay()
-            rule.startsWith("MONTHLY:") -> {
-                val dayOfMonth = rule.removePrefix("MONTHLY:").trim().toIntOrNull() ?: baseDate.dayOfMonth
-                val nextMonth = baseDate.plusMonths(1)
-                nextMonth.withDayOfMonth(dayOfMonth.coerceIn(1, nextMonth.lengthOfMonth())).toEpochDay()
-            }
-            rule == "MONTHLY" -> baseDate.plusMonths(1).toEpochDay()
-            else -> null
-        }
-    }
+    private fun computeNextRecurrenceEpochDay(baseEpochDay: Long, rawRule: String): Long? =
+        com.wateera.app.domain.usecase.ComputeNextRecurrenceUseCase(baseEpochDay, rawRule)
 
     suspend fun snoozeTaskToTomorrow(task: TaskEntity) {
         val base = maxOf(task.scheduledEpochDay ?: LocalDate.now().toEpochDay(), LocalDate.now().toEpochDay())
@@ -427,16 +396,25 @@ class WateeraRepository @Inject constructor(
     suspend fun saveCountdown(countdown: CountdownEntity) = countdownDao.upsert(countdown.copy(updatedAt = System.currentTimeMillis()))
     suspend fun deleteCountdown(id: String) = countdownDao.softDelete(id)
 
+    suspend fun promoteMilestoneToToday(
+        roadmap: RoadmapEntity,
+        milestone: MilestoneEntity,
+        todayEpochDay: Long
+    ): Boolean = database.withTransaction {
+        val active = taskDao.getAllActive()
+        val candidate = com.wateera.app.domain.usecase.PromoteMilestoneToTaskUseCase(
+            roadmap = roadmap,
+            milestone = milestone,
+            todayEpochDay = todayEpochDay,
+            existingActiveTasks = active
+        ) ?: return@withTransaction false
+        saveTask(candidate)
+        true
+    }
+
     // Instant FTS4 search with full special-character & reserved-keyword sanitization
     suspend fun searchGlobal(rawQuery: String): List<GlobalSearchFtsEntity> {
-        val trimmed = rawQuery.trim()
-        if (trimmed.isEmpty()) return emptyList()
-        val sanitized = trimmed
-            .replace(ftsSpecialRegex, " ")
-            .split(Regex("\\s+"))
-            .map { it.trim() }
-            .filter { it.isNotBlank() && it.uppercase() !in ftsReserved }
-            .joinToString(" ") { "$it*" }
+        val sanitized = com.wateera.app.domain.usecase.SanitizeSearchQueryUseCase(rawQuery)
         if (sanitized.isBlank()) return emptyList()
         return runCatching { searchDao.search(sanitized) }.getOrDefault(emptyList())
     }

@@ -3,6 +3,8 @@ package com.wateera.app.feature.rhythm
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wateera.app.R
+import com.wateera.app.core.common.UiFeedbackBus
 import com.wateera.app.core.database.CountdownEntity
 import com.wateera.app.core.database.HabitEntity
 import com.wateera.app.core.database.HabitLogEntity
@@ -25,8 +27,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Focused ViewModel for Rhythm hub: Habits (atomic transaction + XP only on completion),
- * Worship logs, and Event Countdowns.
+ * Authoritative state & action owner for the Rhythm destination (Habits, Worship, Tasbeeh, Countdowns).
  */
 @HiltViewModel
 class RhythmViewModel @Inject constructor(
@@ -34,7 +35,8 @@ class RhythmViewModel @Inject constructor(
     private val repository: WateeraRepository,
     private val preferencesRepository: PreferencesRepository,
     private val featureFlagRepository: FeatureFlagRepository,
-    private val todayDateProvider: TodayDateProvider
+    private val todayDateProvider: TodayDateProvider,
+    private val feedbackBus: UiFeedbackBus
 ) : ViewModel() {
 
     val todayEpochDay: StateFlow<Long> = todayDateProvider.todayEpochDay
@@ -73,6 +75,7 @@ class RhythmViewModel @Inject constructor(
             if (habit.freezeBalance > 0) {
                 repository.freezeHabitDay(habit, epochDay)
                 WateeraWidgetUpdater.enqueueRefresh(appContext)
+                feedbackBus.emit(appContext.getString(R.string.toast_habit_frozen))
             }
         }
     }
@@ -95,5 +98,29 @@ class RhythmViewModel @Inject constructor(
     fun deleteCountdown(id: String) = viewModelScope.launch {
         repository.deleteCountdown(id)
         WateeraWidgetUpdater.enqueueRefresh(appContext)
+    }
+
+    fun updateWorship(transform: (WorshipLogEntity) -> WorshipLogEntity) {
+        viewModelScope.launch {
+            val day = todayEpochDay.value
+            val current = todayWorship.value ?: repository.observeWorshipDay(day).first() ?: WorshipLogEntity(epochDay = day)
+            repository.saveWorshipLog(transform(current))
+        }
+    }
+
+    fun setExcusedPause(active: Boolean) = viewModelScope.launch {
+        preferencesRepository.setExcusedPauseActive(active)
+    }
+
+    fun setKhatmahTargetDays(days: Int) = viewModelScope.launch {
+        preferencesRepository.setKhatmahTargetDays(days)
+    }
+
+    fun setQadaFastingTotal(days: Int) = viewModelScope.launch {
+        preferencesRepository.setQadaFastingTotal(days)
+    }
+
+    fun setRamadanMode(enabled: Boolean) = viewModelScope.launch {
+        preferencesRepository.setRamadanMode(enabled)
     }
 }

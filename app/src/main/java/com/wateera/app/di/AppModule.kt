@@ -5,8 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.wateera.app.core.database.AnnouncementDao
 import com.wateera.app.core.database.CountdownDao
 import com.wateera.app.core.database.HabitDao
