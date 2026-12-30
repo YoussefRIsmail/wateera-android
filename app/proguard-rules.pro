@@ -39,3 +39,8 @@
 
 # Per-app locale storage (Android 8–12)
 -keep class androidx.appcompat.app.AppLocalesMetadataHolderService { *; }
+
+# R8 Full Mode + Hilt WorkManager & Alarms
+-keep class * extends androidx.work.CoroutineWorker { *; }
+-keep class * extends androidx.work.ListenableWorker { *; }
+-keep class com.wateera.app.core.alarms.** { *; }

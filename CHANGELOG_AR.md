@@ -1,5 +1,22 @@
 # سجل تحديثات وَتيرة (Wateera)
 
+## v3.9.0
+### ⚡ تحسينات الأداء 2026، ويدجات حيّة، ربط كامل بين الميزات، وإصلاح Quick Settings Tile
+- **أداء البناء والـ R8 Full Mode وCompose Compiler**:
+  - تفعيل `android.enableR8.fullMode=true` في `gradle.properties` مع قواعد ProGuard آمنة لـ Hilt WorkManager و`AlarmScheduler`.
+  - إضافة `app/compose_stability.conf` وربطه بـ `composeCompiler` لتثبيت فئات `java.time.*` و`DailyPrayerTimes`.
+- **4 ويدجات Jetpack Glance حيّة ومتزامنة تلقائياً**:
+  - إنشاء `WateeraWidgetUpdater.kt` وتحديث `WateeraWidgets.kt` عبر Hilt `@EntryPoint` لقراءة المهام ومواقيت الصلاة الحقيقية (حسب مدينة وإعدادات المستخدم) والعادات والسلسلة والعد التنازلي من Room وDataStore مباشرة.
+- **ربط كامل بين الميزات (End-to-End)**:
+  - **البحث الشامل → تنقل مباشر**: النقر على أي نتيجة (`TASK`, `HABIT`, `NOTE`, `ROADMAP`, `RESOURCE`) يفتح التبويب والقسم المختص فوراً.
+  - **المهام ↔ بومودورو**: زر **تركيز** على المهام غير المكتملة يبدأ جلسة بومودورو بمدة المهمة ويظهر شارة المهمة مع إمكانية فك الربط.
+  - **التكرار التلقائي للمهام**: إكمال مهمة متكررة (`DAILY`, `WEEKLY:...`, `MONTHLY:...`) ينشئ النسخة التالية تلقائياً داخل نفس الـ Transaction بدون تكرار.
+  - **مراحل الأهداف → مهام اليوم**: زر **أضف للنهاردة** على المراحل غير المكتملة في `RoadmapsScreen`.
+  - **تنبيهات وقت المهمة**: جدولة/إلغاء تلقائي لتنبيهات المهام عبر `AlarmScheduler.scheduleTaskReminder` / `cancelTaskReminder`.
+- **إصلاح `QuickAddActivity` (Quick Settings Tile)**:
+  - التحويل إلى `AppCompatActivity` لدعم لغة التطبيق على أندرويد 8–12، ترجمة كل النصوص، وحفظ المهمة فعلياً وتحديث الويدجات قبل إغلاق النافذة (`addTaskFromNlpAndAwait`).
+- توسيع الترجمة إلى **225 مفتاح متطابق 100%** عبر اللغات السبع (`ar-EG`, `ar`, `en`, `fr`, `id`, `tr`, `ur`).
+
 ## v3.8.0
 ### 🚀 ترقية هندسية شاملة: الأداء، قاعدة البيانات v3، المنطق، الصوت، المنبهات، وOnboarding بـ 7 لغات
 - **إصلاح شاشة البداية (Onboarding) والخطوط وأداء الثيم**:

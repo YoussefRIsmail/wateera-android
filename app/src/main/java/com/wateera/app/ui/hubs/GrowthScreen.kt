@@ -64,7 +64,11 @@ fun GrowthScreen(
     onDeleteRoadmap: (String) -> Unit,
     onSaveMilestone: (MilestoneEntity) -> Unit,
     onSaveResource: (LearningResourceEntity) -> Unit,
-    onDeleteResource: (String) -> Unit
+    onDeleteResource: (String) -> Unit,
+    onClearLinkedTask: () -> Unit = {},
+    onScheduleMilestoneToday: (RoadmapEntity, MilestoneEntity) -> Unit = { _, _ -> },
+    initialSubTab: String? = null,
+    navNonce: Int = 0
 ) {
     val plansLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_plans)
     val notebookLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_notebook)
@@ -82,6 +86,18 @@ fun GrowthScreen(
     }.ifEmpty { listOf("plans" to plansLabel) }
 
     var selectedIndex by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(initialSubTab, navNonce) {
+        val target = when (initialSubTab) {
+            "pomodoro", "plans" -> "plans"
+            "notebook" -> "notebook"
+            "roadmaps", "resources" -> "roadmaps"
+            else -> null
+        }
+        if (target != null) {
+            val idx = subTabs.indexOfFirst { it.first == target }
+            if (idx >= 0) selectedIndex = idx
+        }
+    }
     val safeIndex = selectedIndex.coerceIn(0, subTabs.lastIndex)
 
     Column(
@@ -121,7 +137,10 @@ fun GrowthScreen(
                     onResetPomodoro = onResetPomodoro,
                     onAddFiveMinutes = onAddFiveMinutes,
                     onAmbientTrack = onAmbientTrack,
-                    onAmbientVolume = onAmbientVolume
+                    onAmbientVolume = onAmbientVolume,
+                    onClearLinkedTask = onClearLinkedTask,
+                    initialSubTab = if (initialSubTab == "pomodoro") "pomodoro" else null,
+                    navNonce = navNonce
                 )
                 "notebook" -> NotebookScreen(
                     flags = flags,
@@ -140,7 +159,8 @@ fun GrowthScreen(
                     onDeleteRoadmap = onDeleteRoadmap,
                     onSaveMilestone = onSaveMilestone,
                     onSaveResource = onSaveResource,
-                    onDeleteResource = onDeleteResource
+                    onDeleteResource = onDeleteResource,
+                    onScheduleMilestoneToday = onScheduleMilestoneToday
                 )
             }
         }

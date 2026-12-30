@@ -83,13 +83,82 @@ class WateeraRepository @Inject constructor(
 
     suspend fun toggleTaskComplete(task: TaskEntity): Boolean {
         val next = !task.isCompleted
-        saveTask(
-            task.copy(
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            val updated = task.copy(
                 isCompleted = next,
-                completedAt = if (next) System.currentTimeMillis() else null
+                completedAt = if (next) now else null,
+                updatedAt = now
             )
-        )
+            taskDao.upsert(updated)
+            searchDao.removeByEntityId(updated.id)
+            searchDao.indexItem(GlobalSearchFtsEntity(updated.id, "TASK", updated.title, "${updated.notes} ${updated.projectName} ${updated.tagsCsv}"))
+
+            if (next && task.recurrenceRule.isNotBlank()) {
+                val baseDay = task.scheduledEpochDay ?: LocalDate.now().toEpochDay()
+                val nextDay = computeNextRecurrenceEpochDay(baseDay, task.recurrenceRule)
+                if (nextDay != null && nextDay > baseDay) {
+                    val alreadyExists = taskDao.getAllActive().any {
+                        !it.isCompleted &&
+                            it.scheduledEpochDay == nextDay &&
+                            it.title.trim().equals(task.title.trim(), ignoreCase = true)
+                    }
+                    if (!alreadyExists) {
+                        val spawned = task.copy(
+                            id = UUID.randomUUID().toString(),
+                            scheduledEpochDay = nextDay,
+                            isCompleted = false,
+                            completedAt = null,
+                            createdAt = now,
+                            updatedAt = now,
+                            deletedAt = null
+                        )
+                        taskDao.upsert(spawned)
+                        searchDao.indexItem(
+                            GlobalSearchFtsEntity(
+                                spawned.id,
+                                "TASK",
+                                spawned.title,
+                                "${spawned.notes} ${spawned.projectName} ${spawned.tagsCsv}"
+                            )
+                        )
+                    }
+                }
+            }
+        }
         return next
+    }
+
+    private fun computeNextRecurrenceEpochDay(baseEpochDay: Long, rawRule: String): Long? {
+        val rule = rawRule.trim().uppercase()
+        val baseDate = LocalDate.ofEpochDay(baseEpochDay)
+        return when {
+            rule == "DAILY" -> baseDate.plusDays(1).toEpochDay()
+            rule.startsWith("WEEKLY:") -> {
+                val days = rule.removePrefix("WEEKLY:")
+                    .split(",")
+                    .mapNotNull { it.trim().toIntOrNull() }
+                    .filter { it in 1..7 }
+                    .toSet()
+                if (days.isEmpty()) baseDate.plusWeeks(1).toEpochDay()
+                else {
+                    var candidate = baseDate.plusDays(1)
+                    repeat(7) {
+                        if (candidate.dayOfWeek.value in days) return candidate.toEpochDay()
+                        candidate = candidate.plusDays(1)
+                    }
+                    baseDate.plusWeeks(1).toEpochDay()
+                }
+            }
+            rule == "WEEKLY" -> baseDate.plusWeeks(1).toEpochDay()
+            rule.startsWith("MONTHLY:") -> {
+                val dayOfMonth = rule.removePrefix("MONTHLY:").trim().toIntOrNull() ?: baseDate.dayOfMonth
+                val nextMonth = baseDate.plusMonths(1)
+                nextMonth.withDayOfMonth(dayOfMonth.coerceIn(1, nextMonth.lengthOfMonth())).toEpochDay()
+            }
+            rule == "MONTHLY" -> baseDate.plusMonths(1).toEpochDay()
+            else -> null
+        }
     }
 
     suspend fun snoozeTaskToTomorrow(task: TaskEntity) {

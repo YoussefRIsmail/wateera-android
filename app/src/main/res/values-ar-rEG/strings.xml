@@ -218,4 +218,26 @@
     <string name="onb_size_xlarge">أكبر</string>
     <string name="onb_prayer_title">إعدادات الصلاة والتنبيهات</string>
     <string name="onb_prayer_sub">اختار مدينتك لحساب مواقيت الصلاة والقبلة 100% أوفلاين بدون إنترنت.</string>
+
+    <string name="widget_today_header">وَتيرة • %1$d/%2$d</string>
+    <string name="widget_quick_add_btn">+ إضافة</string>
+    <string name="widget_today_empty">مفيش مهام فاضلة النهاردة!</string>
+    <string name="widget_next_prayer_label">الصلاة الجاية: %1$s</string>
+    <string name="widget_habits_header">العادات • %1$d/%2$d</string>
+    <string name="widget_habits_streak">أعلى سلسلة: %1$d يوم</string>
+    <string name="widget_habits_prompt">سجّل عاداتك وخليك على وتيرتك</string>
+    <string name="widget_countdown_days">فاضل %1$d يوم</string>
+    <string name="widget_start_pomodoro">ابدأ جلسة بومودورو</string>
+    <string name="quick_add_placeholder">اكتب مهمتك...</string>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_save">حفظ</string>
+    <string name="search_tab_instant">بحث فوري</string>
+    <string name="search_tab_trash">سلة المحذوفات (%1$d)</string>
+    <string name="search_placeholder">دوّر في المهام والعادات والدفتر...</string>
+    <string name="search_deleted_task">مهمة محذوفة</string>
+    <string name="search_deleted_note">ملاحظة محذوفة</string>
+    <string name="task_start_focus">تركيز</string>
+    <string name="pomodoro_linked_task">تركيز على: %1$s ×</string>
+    <string name="milestone_add_today">أضف للنهاردة</string>
+    <string name="toast_milestone_added_today">تمت إضافة «%1$s» للنهاردة ✓</string>
 </resources>

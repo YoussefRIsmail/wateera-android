@@ -74,7 +74,8 @@ fun TodayScreen(
     onRollToTomorrow: () -> Unit,
     onSaveReflection: (String) -> Unit,
     onReplan: () -> Unit,
-    prayerTimes: com.wateera.app.core.prayer.DailyPrayerTimes? = null
+    prayerTimes: com.wateera.app.core.prayer.DailyPrayerTimes? = null,
+    onStartFocus: (TaskEntity) -> Unit = {}
 ) {
     val gentleMode = LocalGentleMode.current
     val semantics = LocalWateeraSemanticColors.current
@@ -431,15 +432,35 @@ fun TodayScreen(
                 }
             }
         } else {
-            items(filteredTasks, key = { it.id }) { task ->
-                WateeraTaskCard(
-                    task = task,
-                    onToggleComplete = { onToggleTask(task) },
-                    onSnooze = { onSnoozeTask(task) },
-                    onDelete = { onDeleteTask(task.id) },
-                    onClick = { onToggleTask(task) },
-                    modifier = Modifier.animateItem()
-                )
+            items(
+                items = filteredTasks,
+                key = { it.id },
+                contentType = { "task" }
+            ) { task ->
+                Column(modifier = Modifier.animateItem()) {
+                    WateeraTaskCard(
+                        task = task,
+                        onToggleComplete = { onToggleTask(task) },
+                        onSnooze = { onSnoozeTask(task) },
+                        onDelete = { onDeleteTask(task.id) },
+                        onClick = { onToggleTask(task) }
+                    )
+                    if (!task.isCompleted && flags.isEnabled(WateeraFeature.POMODORO_AND_AMBIENT)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { onStartFocus(task) }) {
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.task_start_focus),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

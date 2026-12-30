@@ -5,9 +5,9 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,17 +22,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.wateera.app.R
 import com.wateera.app.core.theme.WateeraTheme
 import com.wateera.app.ui.WateeraViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 class QuickTaskTileService : TileService() {
     override fun onClick() {
@@ -51,7 +55,7 @@ class QuickTaskTileService : TileService() {
 }
 
 @AndroidEntryPoint
-class QuickAddActivity : ComponentActivity() {
+class QuickAddActivity : AppCompatActivity() {
     private val viewModel: WateeraViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,17 +63,18 @@ class QuickAddActivity : ComponentActivity() {
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
             var text by remember { mutableStateOf("") }
+            var saving by remember { mutableStateOf(false) }
             WateeraTheme(prefs = prefs) {
-                Dialog(onDismissRequest = { finish() }) {
+                Dialog(onDismissRequest = { if (!saving) finish() }) {
                     Card(shape = RoundedCornerShape(24.dp)) {
                         Column(Modifier.padding(20.dp)) {
-                            Text("مهمة سريعة", style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.tile_quick_task), style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(10.dp))
                             OutlinedTextField(
                                 value = text,
                                 onValueChange = { text = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("اكتب مهمتك...") },
+                                label = { Text(stringResource(R.string.quick_add_placeholder)) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(14.dp)
                             )
@@ -78,14 +83,20 @@ class QuickAddActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End
                             ) {
-                                TextButton(onClick = { finish() }) { Text("إلغاء") }
+                                TextButton(
+                                    enabled = !saving,
+                                    onClick = { finish() }
+                                ) { Text(stringResource(R.string.common_cancel)) }
                                 Button(
-                                    enabled = text.isNotBlank(),
+                                    enabled = text.isNotBlank() && !saving,
                                     onClick = {
-                                        viewModel.addTaskFromNlp(text)
-                                        finish()
+                                        saving = true
+                                        lifecycleScope.launch {
+                                            viewModel.addTaskFromNlpAndAwait(text)
+                                            finish()
+                                        }
                                     }
-                                ) { Text("حفظ") }
+                                ) { Text(stringResource(R.string.common_save)) }
                             }
                         }
                     }

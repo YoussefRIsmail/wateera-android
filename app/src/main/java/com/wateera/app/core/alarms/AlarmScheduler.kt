@@ -109,6 +109,7 @@ class RescheduleAlarmsWorker @dagger.assisted.AssistedInject constructor(
                 hanafiAsr = prefs.hanafiAsr
             )
             alarmScheduler.scheduleDailyPrayers(prayers, prefs.preAdhanMinutes, tomorrowPrayers)
+            com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(applicationContext)
             Result.success()
         }.getOrElse { Result.retry() }
     }
@@ -157,6 +158,47 @@ class AlarmScheduler @Inject constructor(
             }
             setBootReceiverEnabled(true)
         }
+    }
+
+    fun cancelExact(id: Int) {
+        val intent = Intent(context, ReminderReceiver::class.java)
+        val pi = PendingIntent.getBroadcast(
+            context,
+            id,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) ?: return
+        runCatching { alarmManager.cancel(pi) }
+        runCatching { pi.cancel() }
+    }
+
+    private fun taskReminderId(taskId: String): Int = 8000 + (taskId.hashCode() and 0x7FFF)
+
+    fun scheduleTaskReminder(task: com.wateera.app.core.database.TaskEntity) {
+        if (task.isCompleted || task.deletedAt != null) {
+            cancelTaskReminder(task.id)
+            return
+        }
+        val startMins = task.startTimeMinutes ?: return
+        val epochDay = task.scheduledEpochDay ?: return
+        val zone = ZoneId.systemDefault()
+        val triggerAt = LocalDate.ofEpochDay(epochDay).atStartOfDay(zone).toInstant().toEpochMilli() +
+            startMins * 60_000L
+        if (triggerAt <= System.currentTimeMillis()) return
+        val body = task.notes.ifBlank {
+            task.projectName.ifBlank { context.getString(R.string.app_name) }
+        }
+        scheduleExact(
+            id = taskReminderId(task.id),
+            triggerAtMillis = triggerAt,
+            title = task.title,
+            body = body,
+            channelId = ReminderReceiver.CHANNEL_TASKS
+        )
+    }
+
+    fun cancelTaskReminder(taskId: String) {
+        cancelExact(taskReminderId(taskId))
     }
 
     private fun scheduleForDate(prayerTimes: DailyPrayerTimes, preAdhanMinutes: Int, baseId: Int, preBaseId: Int) {

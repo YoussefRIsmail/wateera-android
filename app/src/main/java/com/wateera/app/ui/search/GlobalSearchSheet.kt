@@ -1,5 +1,6 @@
 package com.wateera.app.ui.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,8 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.wateera.app.R
 import com.wateera.app.core.database.GlobalSearchFtsEntity
 import com.wateera.app.core.database.NoteEntity
 import com.wateera.app.core.database.TaskEntity
@@ -43,6 +46,7 @@ fun GlobalSearchAndTrashSheet(
     onSearch: (String) -> Unit,
     onRestoreTask: (String) -> Unit,
     onRestoreNote: (String) -> Unit,
+    onSelectResult: (GlobalSearchFtsEntity) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var mode by remember { mutableIntStateOf(0) }
@@ -56,8 +60,8 @@ fun GlobalSearchAndTrashSheet(
                 .padding(bottom = 28.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text("بحث فوري") })
-                FilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { Text("سلة المحذوفات (${trashedTasks.size + trashedNotes.size})") })
+                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text(stringResource(R.string.search_tab_instant)) })
+                FilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { Text(stringResource(R.string.search_tab_trash, trashedTasks.size + trashedNotes.size)) })
             }
             Spacer(Modifier.height(10.dp))
 
@@ -70,7 +74,7 @@ fun GlobalSearchAndTrashSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    label = { Text("دوّر في المهام والعادات والدفتر...") },
+                    label = { Text(stringResource(R.string.search_placeholder)) },
                     shape = RoundedCornerShape(16.dp),
                     singleLine = true
                 )
@@ -79,8 +83,16 @@ fun GlobalSearchAndTrashSheet(
                     modifier = Modifier.height(280.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(results, key = { "${it.entityType}_${it.entityId}" }) { item ->
-                        WateeraCard(modifier = Modifier.fillMaxWidth()) {
+                    items(
+                        items = results,
+                        key = { "${it.entityType}_${it.entityId}" },
+                        contentType = { it.entityType }
+                    ) { item ->
+                        WateeraCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectResult(item) }
+                        ) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(item.title, fontWeight = FontWeight.Bold)
                                 Text(item.entityType, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -93,28 +105,36 @@ fun GlobalSearchAndTrashSheet(
                     modifier = Modifier.height(300.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(trashedTasks, key = { "t_${it.id}" }) { t ->
+                    items(
+                        items = trashedTasks,
+                        key = { "t_${it.id}" },
+                        contentType = { "trashed_task" }
+                    ) { t ->
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(t.title, fontWeight = FontWeight.SemiBold)
-                                    Text("مهمة محذوفة", style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.search_deleted_task), style = MaterialTheme.typography.labelSmall)
                                 }
                                 IconButton(onClick = { onRestoreTask(t.id) }) {
-                                    Icon(Icons.Default.Restore, contentDescription = "استرجاع")
+                                    Icon(Icons.Default.Restore, contentDescription = stringResource(R.string.studio_backup_restore))
                                 }
                             }
                         }
                     }
-                    items(trashedNotes, key = { "n_${it.id}" }) { n ->
+                    items(
+                        items = trashedNotes,
+                        key = { "n_${it.id}" },
+                        contentType = { "trashed_note" }
+                    ) { n ->
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(n.title, fontWeight = FontWeight.SemiBold)
-                                    Text("ملاحظة محذوفة", style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.search_deleted_note), style = MaterialTheme.typography.labelSmall)
                                 }
                                 IconButton(onClick = { onRestoreNote(n.id) }) {
-                                    Icon(Icons.Default.Restore, contentDescription = "استرجاع")
+                                    Icon(Icons.Default.Restore, contentDescription = stringResource(R.string.studio_backup_restore))
                                 }
                             }
                         }

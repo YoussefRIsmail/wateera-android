@@ -218,4 +218,26 @@
     <string name="onb_size_xlarge">Extra large</string>
     <string name="onb_prayer_title">Prayer &amp; Reminders</string>
     <string name="onb_prayer_sub">Pick your city for 100% offline prayer times and Qibla direction.</string>
+
+    <string name="widget_today_header">Wateera • %1$d/%2$d</string>
+    <string name="widget_quick_add_btn">+ Add</string>
+    <string name="widget_today_empty">All clear for today!</string>
+    <string name="widget_next_prayer_label">Next prayer: %1$s</string>
+    <string name="widget_habits_header">Habits • %1$d/%2$d</string>
+    <string name="widget_habits_streak">Top streak: %1$d days</string>
+    <string name="widget_habits_prompt">Log your habits &amp; keep your pace</string>
+    <string name="widget_countdown_days">%1$d days left</string>
+    <string name="widget_start_pomodoro">Start Pomodoro focus</string>
+    <string name="quick_add_placeholder">Write your task...</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="search_tab_instant">Instant search</string>
+    <string name="search_tab_trash">Trash (%1$d)</string>
+    <string name="search_placeholder">Search tasks, habits, notes...</string>
+    <string name="search_deleted_task">Deleted task</string>
+    <string name="search_deleted_note">Deleted note</string>
+    <string name="task_start_focus">Focus</string>
+    <string name="pomodoro_linked_task">Focus: %1$s ×</string>
+    <string name="milestone_add_today">Add today</string>
+    <string name="toast_milestone_added_today">Added "%1$s" to Today ✓</string>
 </resources>

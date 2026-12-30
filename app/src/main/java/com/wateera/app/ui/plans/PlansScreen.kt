@@ -80,7 +80,10 @@ fun PlansScreen(
     onResetPomodoro: (Int, Boolean) -> Unit,
     onAddFiveMinutes: () -> Unit,
     onAmbientTrack: (AmbientTrack) -> Unit,
-    onAmbientVolume: (Float) -> Unit
+    onAmbientVolume: (Float) -> Unit,
+    onClearLinkedTask: () -> Unit = {},
+    initialSubTab: String? = null,
+    navNonce: Int = 0
 ) {
     val subTabs = buildList {
         if (flags.isEnabled(WateeraFeature.VISUAL_TIMELINE)) add("الخط الزمني")
@@ -90,6 +93,12 @@ fun PlansScreen(
     }.ifEmpty { listOf("الخط الزمني") }
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(initialSubTab, navNonce) {
+        if (initialSubTab == "pomodoro") {
+            val idx = subTabs.indexOf("بومودورو")
+            if (idx >= 0) selectedTab = idx
+        }
+    }
     val safeTab = selectedTab.coerceIn(0, subTabs.lastIndex)
 
     Column(
@@ -134,7 +143,7 @@ fun PlansScreen(
                 "الخط الزمني" -> VisualTimelineTab(tasks, prayerTimes, todayEpochDay, onReplan, onToggleTask)
                 "الأسبوع" -> WeeklyGridTab(tasks, todayEpochDay)
                 "الأولويات" -> EisenhowerMatrixTab(tasks, onToggleTask)
-                "بومودورو" -> PomodoroFocusTab(pomodoro, onTogglePomodoro, onResetPomodoro, onAddFiveMinutes, onAmbientTrack, onAmbientVolume)
+                "بومودورو" -> PomodoroFocusTab(pomodoro, onTogglePomodoro, onResetPomodoro, onAddFiveMinutes, onAmbientTrack, onAmbientVolume, onClearLinkedTask)
             }
         }
     }
@@ -354,7 +363,8 @@ private fun PomodoroFocusTab(
     onReset: (Int, Boolean) -> Unit,
     onAddFive: () -> Unit,
     onAmbientTrack: (AmbientTrack) -> Unit,
-    onAmbientVolume: (Float) -> Unit
+    onAmbientVolume: (Float) -> Unit,
+    onClearLinkedTask: () -> Unit = {}
 ) {
     val progress = if (pomodoro.totalSeconds == 0) 0f else pomodoro.remainingSeconds.toFloat() / pomodoro.totalSeconds.toFloat()
     val mins = pomodoro.remainingSeconds / 60
@@ -372,6 +382,23 @@ private fun PomodoroFocusTab(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
+        }
+        if (pomodoro.linkedTaskTitle.isNotBlank()) {
+            item(key = "linked_task_badge") {
+                FilterChip(
+                    selected = true,
+                    onClick = onClearLinkedTask,
+                    label = {
+                        Text(
+                            androidx.compose.ui.res.stringResource(
+                                com.wateera.app.R.string.pomodoro_linked_task,
+                                pomodoro.linkedTaskTitle
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                )
+            }
         }
         item {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {

@@ -79,7 +79,9 @@ fun RhythmScreen(
     onSetExcusedPause: (Boolean) -> Unit,
     onSetKhatmahDays: (Int) -> Unit,
     onSetQadaTotal: (Int) -> Unit,
-    onSetRamadanMode: (Boolean) -> Unit
+    onSetRamadanMode: (Boolean) -> Unit,
+    initialSubTab: String? = null,
+    navNonce: Int = 0
 ) {
     val habitsLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_habits)
     val worshipLabel = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.nav_worship)
@@ -94,6 +96,12 @@ fun RhythmScreen(
     }
 
     var selectedIndex by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(initialSubTab, navNonce) {
+        if (!initialSubTab.isNullOrBlank()) {
+            val idx = subTabs.indexOfFirst { it.first == initialSubTab }
+            if (idx >= 0) selectedIndex = idx
+        }
+    }
     val safeIndex = selectedIndex.coerceIn(0, subTabs.lastIndex)
 
     Column(

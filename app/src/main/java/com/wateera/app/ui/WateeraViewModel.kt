@@ -423,6 +423,7 @@ class WateeraViewModel @Inject constructor(
             val prayers = computeTodayPrayers(prefs.value, today)
             val tomorrow = computeTodayPrayers(prefs.value, today.plusDays(1))
             alarmScheduler.scheduleDailyPrayers(prayers, prefs.value.preAdhanMinutes, tomorrow)
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
         }
     }
 
@@ -557,17 +558,23 @@ class WateeraViewModel @Inject constructor(
     fun setExcusedPause(active: Boolean) = viewModelScope.launch { preferencesRepository.setExcusedPauseActive(active) }
 
     // Tasks
+    suspend fun addTaskFromNlpAndAwait(raw: String, scheduledDay: Long = _todayEpochDay.value) {
+        if (raw.isBlank()) return
+        val draft = ArabicTaskNlpParser.parse(raw, LocalDate.ofEpochDay(scheduledDay))
+        val entity = draft.toEntity(scheduledDay)
+        repository.saveTask(entity)
+        if (entity.prayerAnchor != "NONE") {
+            repository.resolvePrayerAnchoredTasks(computeTodayPrayers())
+        } else {
+            alarmScheduler.scheduleTaskReminder(entity)
+        }
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
+        notify(appContext.getString(R.string.toast_task_added))
+    }
+
     fun addTaskFromNlp(raw: String, scheduledDay: Long = _todayEpochDay.value) {
         if (raw.isBlank()) return
-        viewModelScope.launch {
-            val draft = ArabicTaskNlpParser.parse(raw, LocalDate.ofEpochDay(scheduledDay))
-            val entity = draft.toEntity(scheduledDay)
-            repository.saveTask(entity)
-            if (entity.prayerAnchor != "NONE") {
-                repository.resolvePrayerAnchoredTasks(computeTodayPrayers())
-            }
-            notify(appContext.getString(R.string.toast_task_added))
-        }
+        viewModelScope.launch { addTaskFromNlpAndAwait(raw, scheduledDay) }
     }
 
     fun addTasksBatch(tasks: List<TaskEntity>) {
@@ -577,11 +584,17 @@ class WateeraViewModel @Inject constructor(
         }
     }
 
-    fun saveTask(task: TaskEntity) = viewModelScope.launch { repository.saveTask(task) }
+    fun saveTask(task: TaskEntity) = viewModelScope.launch {
+        repository.saveTask(task)
+        alarmScheduler.scheduleTaskReminder(task)
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
+    }
 
     fun toggleTaskComplete(task: TaskEntity) {
         viewModelScope.launch {
             val done = repository.toggleTaskComplete(task)
+            if (done) alarmScheduler.cancelTaskReminder(task.id) else alarmScheduler.scheduleTaskReminder(task.copy(isCompleted = false))
+            com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
             if (done) {
                 if (featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
                     preferencesRepository.addXp(25)
@@ -603,6 +616,8 @@ class WateeraViewModel @Inject constructor(
 
     fun deleteTask(id: String) = viewModelScope.launch {
         repository.deleteTask(id)
+        alarmScheduler.cancelTaskReminder(id)
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
         notify(appContext.getString(R.string.toast_moved_to_trash))
     }
 
@@ -636,10 +651,11 @@ class WateeraViewModel @Inject constructor(
     }
 
     // Habits & Countdowns
-    fun saveHabit(habit: HabitEntity) = viewModelScope.launch { repository.saveHabit(habit) }
-    fun deleteHabit(id: String) = viewModelScope.launch { repository.deleteHabit(id) }
+    fun saveHabit(habit: HabitEntity) = viewModelScope.launch { repository.saveHabit(habit); com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext) }
+    fun deleteHabit(id: String) = viewModelScope.launch { repository.deleteHabit(id); com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext) }
     fun toggleHabit(habit: HabitEntity, epochDay: Long = _todayEpochDay.value, increment: Int = 1) = viewModelScope.launch {
         val newlyCompleted = repository.toggleHabitLog(habit, epochDay, increment)
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
         if (newlyCompleted && featureFlags.value.isEnabled(WateeraFeature.LIGHT_GAMIFICATION_XP)) {
             preferencesRepository.addXp(15)
         }
@@ -650,8 +666,8 @@ class WateeraViewModel @Inject constructor(
             notify("السلسلة في الأمان النهاردة — يوم راحة")
         }
     }
-    fun saveCountdown(countdown: CountdownEntity) = viewModelScope.launch { repository.saveCountdown(countdown) }
-    fun deleteCountdown(id: String) = viewModelScope.launch { repository.deleteCountdown(id) }
+    fun saveCountdown(countdown: CountdownEntity) = viewModelScope.launch { repository.saveCountdown(countdown); com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext) }
+    fun deleteCountdown(id: String) = viewModelScope.launch { repository.deleteCountdown(id); com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext) }
 
     // Worship
     fun updateWorship(transform: (WorshipLogEntity) -> WorshipLogEntity) {
@@ -665,6 +681,22 @@ class WateeraViewModel @Inject constructor(
     fun saveRoadmap(roadmap: RoadmapEntity) = viewModelScope.launch { repository.saveRoadmap(roadmap) }
     fun deleteRoadmap(id: String) = viewModelScope.launch { repository.deleteRoadmap(id) }
     fun saveMilestone(milestone: MilestoneEntity) = viewModelScope.launch { repository.saveMilestone(milestone) }
+
+    fun scheduleMilestoneToday(roadmap: RoadmapEntity, milestone: MilestoneEntity) = viewModelScope.launch {
+        val entity = TaskEntity(
+            title = milestone.title,
+            scheduledEpochDay = _todayEpochDay.value,
+            projectName = roadmap.title,
+            roadmapMilestoneId = milestone.id,
+            durationMinutes = 30,
+            priority = 2
+        )
+        repository.saveTask(entity)
+        com.wateera.app.widgets.WateeraWidgetUpdater.enqueueRefresh(appContext)
+        notify(appContext.getString(R.string.toast_milestone_added_today, milestone.title))
+    }
+
+    fun observeBacklinks(title: String, noteId: String) = repository.observeBacklinks(title, noteId)
     fun deleteMilestone(id: String) = viewModelScope.launch { repository.deleteMilestone(id) }
     fun saveResource(resource: LearningResourceEntity) = viewModelScope.launch { repository.saveResource(resource) }
     fun deleteResource(id: String) = viewModelScope.launch { repository.deleteResource(id) }
@@ -792,6 +824,25 @@ class WateeraViewModel @Inject constructor(
         if (_pomodoro.value.isRunning) {
             ambientAudioPlayer.play(track)
         }
+    }
+
+    fun startPomodoroForTask(task: TaskEntity) {
+        val durationMin = task.durationMinutes.coerceIn(5, 120)
+        val totalSec = durationMin * 60
+        pomodoroJob?.cancel()
+        _pomodoro.value = _pomodoro.value.copy(
+            totalSeconds = totalSec,
+            remainingSeconds = totalSec,
+            isRunning = false,
+            isBreak = false,
+            linkedTaskId = task.id,
+            linkedTaskTitle = task.title
+        )
+        togglePomodoro()
+    }
+
+    fun clearPomodoroTaskLink() {
+        _pomodoro.value = _pomodoro.value.copy(linkedTaskId = null, linkedTaskTitle = "")
     }
 
     fun setAmbientVolume(volume: Float) {

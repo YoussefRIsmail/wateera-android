@@ -17,8 +17,8 @@ android {
         applicationId = "com.wateera.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "3.8.0"
+        versionCode = 20
+        versionName = "3.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -120,6 +120,10 @@ kotlin {
             "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
         )
     }
+}
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
 }
 
 ksp {

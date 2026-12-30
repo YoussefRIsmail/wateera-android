@@ -267,6 +267,9 @@ class MainActivity : AppCompatActivity() {
                 var showQuickAdd by remember { mutableStateOf(false) }
                 var showVoiceRamble by remember { mutableStateOf(false) }
                 var showSearchSheet by remember { mutableStateOf(false) }
+                var pendingRhythmSubTab by remember { mutableStateOf<String?>(null) }
+                var pendingGrowthSubTab by remember { mutableStateOf<String?>(null) }
+                var navNonce by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var lastBackPressMs by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
                 val exitConfirmText = stringResource(R.string.back_press_again_to_exit)
 
@@ -353,7 +356,13 @@ class MainActivity : AppCompatActivity() {
                                     onRollToTomorrow = { viewModel.rollIncompleteToTomorrow() },
                                     onSaveReflection = { note -> viewModel.updateWorship { w -> w.copy(muhasabahNote = note) } },
                                     onReplan = { viewModel.replanRemaining() },
-                                    prayerTimes = prayerTimes
+                                    prayerTimes = prayerTimes,
+                                    onStartFocus = { task ->
+                                        viewModel.startPomodoroForTask(task)
+                                        pendingGrowthSubTab = "pomodoro"
+                                        navNonce++
+                                        navigateToTab(WateeraTab.GROWTH)
+                                    }
                                 )
                                 }
                                 WateeraTab.RHYTHM -> {
@@ -380,7 +389,9 @@ class MainActivity : AppCompatActivity() {
                                     onSetExcusedPause = { viewModel.setExcusedPause(it) },
                                     onSetKhatmahDays = { viewModel.setKhatmahTargetDays(it) },
                                     onSetQadaTotal = { viewModel.setQadaFastingTotal(it) },
-                                    onSetRamadanMode = { viewModel.setRamadanMode(it) }
+                                    onSetRamadanMode = { viewModel.setRamadanMode(it) },
+                                    initialSubTab = pendingRhythmSubTab,
+                                    navNonce = navNonce
                                 )
                                 }
                                 WateeraTab.GROWTH -> {
@@ -416,7 +427,11 @@ class MainActivity : AppCompatActivity() {
                                     onDeleteRoadmap = { viewModel.deleteRoadmap(it) },
                                     onSaveMilestone = { viewModel.saveMilestone(it) },
                                     onSaveResource = { viewModel.saveResource(it) },
-                                    onDeleteResource = { viewModel.deleteResource(it) }
+                                    onDeleteResource = { viewModel.deleteResource(it) },
+                                    onClearLinkedTask = { viewModel.clearPomodoroTaskLink() },
+                                    onScheduleMilestoneToday = { rm, m -> viewModel.scheduleMilestoneToday(rm, m) },
+                                    initialSubTab = pendingGrowthSubTab,
+                                    navNonce = navNonce
                                 )
                                 }
                                 WateeraTab.STUDIO -> SettingsScreen(
@@ -507,6 +522,32 @@ class MainActivity : AppCompatActivity() {
                         onSearch = { viewModel.search(it) },
                         onRestoreTask = { viewModel.restoreTask(it) },
                         onRestoreNote = { viewModel.restoreNote(it) },
+                        onSelectResult = { item ->
+                            showSearchSheet = false
+                            when (item.entityType) {
+                                "TASK" -> navigateToTab(WateeraTab.TODAY)
+                                "HABIT" -> {
+                                    pendingRhythmSubTab = "habits"
+                                    navNonce++
+                                    navigateToTab(WateeraTab.RHYTHM)
+                                }
+                                "NOTE" -> {
+                                    pendingGrowthSubTab = "notebook"
+                                    navNonce++
+                                    navigateToTab(WateeraTab.GROWTH)
+                                }
+                                "ROADMAP" -> {
+                                    pendingGrowthSubTab = "roadmaps"
+                                    navNonce++
+                                    navigateToTab(WateeraTab.GROWTH)
+                                }
+                                "RESOURCE" -> {
+                                    pendingGrowthSubTab = "resources"
+                                    navNonce++
+                                    navigateToTab(WateeraTab.GROWTH)
+                                }
+                            }
+                        },
                         onDismiss = { showSearchSheet = false }
                     )
                 }

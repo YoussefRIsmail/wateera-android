@@ -63,7 +63,8 @@ fun RoadmapsScreen(
     onDeleteRoadmap: (String) -> Unit,
     onSaveMilestone: (MilestoneEntity) -> Unit,
     onSaveResource: (LearningResourceEntity) -> Unit,
-    onDeleteResource: (String) -> Unit
+    onDeleteResource: (String) -> Unit,
+    onScheduleMilestoneToday: (RoadmapEntity, MilestoneEntity) -> Unit = { _, _ -> }
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var kanbanMode by remember { mutableStateOf(false) }
@@ -162,7 +163,23 @@ fun RoadmapsScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        Text(m.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            m.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (!m.isCompleted) {
+                                            TextButton(
+                                                onClick = { onScheduleMilestoneToday(rm, m) }
+                                            ) {
+                                                Text(
+                                                    androidx.compose.ui.res.stringResource(com.wateera.app.R.string.milestone_add_today),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                                 TextButton(onClick = { addingMilestoneFor = rm.id }) { Text("+ إضافة مرحلة") }
