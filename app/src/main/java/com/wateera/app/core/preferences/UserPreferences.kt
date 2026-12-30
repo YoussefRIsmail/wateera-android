@@ -49,6 +49,12 @@ enum class LockScope(val labelAr: String, val labelEn: String) {
     ENTIRE_APP("التطبيق بالكامل", "Entire app")
 }
 
+enum class SettingsLayoutStyle {
+    HUB,       // M3 Expressive Category Hub + drill-down sub-pages (default)
+    ACCORDION, // Single-screen expandable smart accordions
+    BENTO      // Visual Bento dashboard tiles + grouped list
+}
+
 enum class CalculationMethod(val labelAr: String, val labelEn: String, val fajrAngle: Double, val ishaAngle: Double, val ishaIntervalMinutes: Int? = null) {
     EGYPT("الهيئة المصرية للمساحة", "Egyptian General Authority", 19.5, 17.5),
     UMM_AL_QURA("أم القرى", "Umm al-Qura", 18.5, 0.0, 90),
@@ -59,6 +65,7 @@ enum class CalculationMethod(val labelAr: String, val labelEn: String, val fajrA
 }
 
 data class UserPreferences(
+    val settingsLayoutStyle: SettingsLayoutStyle = SettingsLayoutStyle.HUB,
     val onboardingCompleted: Boolean = false,
     val nickname: String = "بطل",
     val localeMode: AppLocaleMode = AppLocaleMode.EGYPTIAN,
@@ -170,10 +177,13 @@ class PreferencesRepository @Inject constructor(
         val FONT_SCALE_FLOAT = androidx.datastore.preferences.core.floatPreferencesKey("font_scale_percent")
         val USE_SYSTEM_LOCALE = booleanPreferencesKey("use_system_locale")
         val APP_LANGUAGE_TAG = stringPreferencesKey("app_language_tag")
+        val SETTINGS_LAYOUT_STYLE = stringPreferencesKey("settings_layout_style")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
         UserPreferences(
+            settingsLayoutStyle = SettingsLayoutStyle.entries.firstOrNull { it.name == p[Keys.SETTINGS_LAYOUT_STYLE] }
+                ?: SettingsLayoutStyle.HUB,
             onboardingCompleted = p[Keys.ONBOARDING] ?: false,
             nickname = p[Keys.NICKNAME] ?: "بطل",
             localeMode = AppLocaleMode.entries.firstOrNull { it.name == p[Keys.LOCALE] } ?: AppLocaleMode.EGYPTIAN,
@@ -337,4 +347,7 @@ class PreferencesRepository @Inject constructor(
     suspend fun setKhatmahTargetDays(days: Int) = dataStore.edit { it[Keys.KHATMAH_DAYS] = days.coerceIn(3, 180) }
     suspend fun setQadaFastingTotal(days: Int) = dataStore.edit { it[Keys.QADA_TOTAL] = days.coerceAtLeast(0) }
     suspend fun setExcusedPauseActive(active: Boolean) = dataStore.edit { it[Keys.EXCUSED_PAUSE] = active }
+    suspend fun setSettingsLayoutStyle(style: SettingsLayoutStyle) = dataStore.edit {
+        it[Keys.SETTINGS_LAYOUT_STYLE] = style.name
+    }
 }

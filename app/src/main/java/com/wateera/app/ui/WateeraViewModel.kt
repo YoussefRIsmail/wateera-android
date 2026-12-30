@@ -452,6 +452,8 @@ class WateeraViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setEnglishFontPreset(preset) }
     fun setFontScalePercent(scale: Float) =
         viewModelScope.launch { preferencesRepository.setFontScalePercent(scale) }
+    fun setSettingsLayoutStyle(style: com.wateera.app.core.preferences.SettingsLayoutStyle) =
+        viewModelScope.launch { preferencesRepository.setSettingsLayoutStyle(style) }
     fun reopenOnboarding() = viewModelScope.launch {
         preferencesRepository.resetOnboarding()
     }

@@ -106,4 +106,15 @@
     <string name="lock_prompt_subtitle">استخدم البصمة أو قفل الشاشة</string>
     <string name="lock_unlock_btn">فتح بالبصمة</string>
     <string name="motion_reduced_hint">يتم احترام تقليل الحركة أوتوماتيك</string>
+
+    <string name="settings_search_hint">دوّر في الإعدادات...</string>
+    <string name="settings_style_title">شكل قائمة الإعدادات</string>
+    <string name="settings_style_hub">صفحات</string>
+    <string name="settings_style_accordion">منسدلة</string>
+    <string name="settings_style_bento">مربعات</string>
+    <string name="settings_back_to_overview">رجوع للإعدادات</string>
+    <string name="settings_cat_features_desc">شغّل الميزات اللي تحتاجها والقوالب الجاهزة</string>
+    <string name="settings_cat_appearance_desc">الثيمات والوضع الليلي والخطوط وحجم النص</string>
+    <string name="settings_cat_prayer_desc">اللغة ومدينة الصلاة وموثوقية الإشعارات</string>
+    <string name="settings_cat_security_desc">البصمة وDrive والتحديثات والرسائل والملكية</string>
 </resources>

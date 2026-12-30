@@ -89,9 +89,14 @@ import com.wateera.app.core.feature.FeatureFlags
 import com.wateera.app.core.feature.FeatureGroup
 import com.wateera.app.core.feature.FeaturePreset
 import com.wateera.app.core.feature.WateeraFeature
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
 import com.wateera.app.core.prayer.CityCatalog
 import com.wateera.app.core.preferences.AppLocaleMode
 import com.wateera.app.core.preferences.LockScope
+import com.wateera.app.core.preferences.SettingsLayoutStyle
 import com.wateera.app.core.preferences.ThemeMode
 import com.wateera.app.core.preferences.UserPreferences
 import com.wateera.app.core.preferences.WateeraFont
@@ -186,40 +191,222 @@ fun SettingsScreen(
             }
     }
 
-    val tabLabels = listOf(
-        stringResource(R.string.studio_tab_features),
-        stringResource(R.string.studio_tab_appearance),
-        stringResource(R.string.studio_tab_prayer),
-        stringResource(R.string.studio_tab_security)
+    val layoutStyle = prefs.settingsLayoutStyle
+    var searchQuery by remember { mutableStateOf("") }
+    var showingDetail by remember { mutableStateOf(false) }
+    var expandedAccordion by remember { mutableIntStateOf(-1) }
+
+    val activePresetName = remember(prefs.themePresetId) {
+        com.wateera.app.core.theme.ThemePresets.byId(prefs.themePresetId).nameAr
+    }
+    val activeEnabledCount = remember(flags) {
+        com.wateera.app.core.feature.WateeraFeature.entries.count { flags.isEnabled(it) }
+    }
+    val categoryMetas = listOf(
+        SettingsCategoryMeta(
+            sectionIndex = 0,
+            title = stringResource(R.string.studio_tab_features),
+            subtitle = stringResource(R.string.settings_cat_features_desc),
+            icon = Icons.Rounded.Tune,
+            badgeBg = MaterialTheme.colorScheme.primaryContainer,
+            badgeTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            valuePill = "$activeEnabledCount",
+            searchKeywords = "features studio ميزات قوالب presets toggles"
+        ),
+        SettingsCategoryMeta(
+            sectionIndex = 1,
+            title = stringResource(R.string.studio_tab_appearance),
+            subtitle = stringResource(R.string.settings_cat_appearance_desc),
+            icon = Icons.Rounded.Palette,
+            badgeBg = MaterialTheme.colorScheme.secondaryContainer,
+            badgeTint = MaterialTheme.colorScheme.onSecondaryContainer,
+            valuePill = activePresetName,
+            searchKeywords = "theme dark light appearance font مظهر ألوان خطوط حجم"
+        ),
+        SettingsCategoryMeta(
+            sectionIndex = 2,
+            title = stringResource(R.string.studio_tab_prayer),
+            subtitle = stringResource(R.string.settings_cat_prayer_desc),
+            icon = Icons.Rounded.Language,
+            badgeBg = MaterialTheme.colorScheme.tertiaryContainer,
+            badgeTint = MaterialTheme.colorScheme.onTertiaryContainer,
+            valuePill = prefs.cityName,
+            searchKeywords = "language locale arabic english prayer city صلاة لغة مدينة"
+        ),
+        SettingsCategoryMeta(
+            sectionIndex = 3,
+            title = stringResource(R.string.studio_tab_security),
+            subtitle = stringResource(R.string.settings_cat_security_desc),
+            icon = Icons.Rounded.Shield,
+            badgeBg = MaterialTheme.colorScheme.primaryContainer,
+            badgeTint = MaterialTheme.colorScheme.onPrimaryContainer,
+            valuePill = "v${BuildConfig.VERSION_NAME}",
+            searchKeywords = "security lock biometric drive backup update announcements ownership أمان بصمة نسخة تحديثات رسائل ملكية"
+        )
     )
+    val filteredMetas = remember(searchQuery, categoryMetas) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) categoryMetas
+        else categoryMetas.filter {
+            it.title.lowercase().contains(q) ||
+                it.subtitle.lowercase().contains(q) ||
+                it.searchKeywords.lowercase().contains(q)
+        }
+    }
+
+    val isSettingsRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val activeNavKey = when {
+        layoutStyle == SettingsLayoutStyle.ACCORDION -> 10 + expandedAccordion
+        showingDetail -> 100 + section
+        else -> layoutStyle.ordinal
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        WateeraTopTabBar(
-            tabs = tabLabels,
-            selectedIndex = section,
-            onSelectTab = { section = it }
-        )
-
-        val isSettingsRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
-            targetState = section,
+            targetState = activeNavKey,
             transitionSpec = {
                 com.wateera.app.ui.theme.WateeraTransitions.subTabTransform(
                     forward = targetState > initialState,
                     isRtl = isSettingsRtl
                 )
             },
-            label = "settingsTab"
-        ) { activeSection ->
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 124.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            when (activeSection) {
+            label = "settingsLayoutNav"
+        ) { navKey ->
+            val showSubPage = navKey >= 100
+            val activeSection = if (layoutStyle == SettingsLayoutStyle.ACCORDION) {
+                expandedAccordion
+            } else {
+                section
+            }
+
+            if (layoutStyle != SettingsLayoutStyle.ACCORDION && !showSubPage) {
+                // OVERVIEW: HUB or BENTO
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 124.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item {
+                        SettingsSearchBar(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it }
+                        )
+                    }
+                    item {
+                        SettingsLayoutStylePicker(
+                            selected = layoutStyle,
+                            onSelect = { style ->
+                                showingDetail = false
+                                expandedAccordion = -1
+                                viewModel.setSettingsLayoutStyle(style)
+                            }
+                        )
+                    }
+                    if (layoutStyle == SettingsLayoutStyle.BENTO && searchQuery.isBlank()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SettingsBentoTile(
+                                        meta = categoryMetas[0],
+                                        onClick = { section = 0; showingDetail = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    SettingsBentoTile(
+                                        meta = categoryMetas[1],
+                                        onClick = { section = 1; showingDetail = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SettingsBentoTile(
+                                        meta = categoryMetas[2],
+                                        onClick = { section = 2; showingDetail = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    SettingsBentoTile(
+                                        meta = categoryMetas[3],
+                                        onClick = { section = 3; showingDetail = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                filteredMetas.forEachIndexed { idx, meta ->
+                                    SettingsSegmentedRow(
+                                        meta = meta,
+                                        shape = segmentedCardShape(idx, filteredMetas.size),
+                                        onClick = {
+                                            section = meta.sectionIndex
+                                            showingDetail = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // DETAIL PAGE (HUB/BENTO) OR EXPANDABLE ACCORDION VIEW
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (layoutStyle != SettingsLayoutStyle.ACCORDION) {
+                        val activeMeta = categoryMetas.getOrElse(section) { categoryMetas[0] }
+                        SettingsSubPageHeader(
+                            title = activeMeta.title,
+                            icon = activeMeta.icon,
+                            badgeBg = activeMeta.badgeBg,
+                            badgeTint = activeMeta.badgeTint,
+                            onBack = { showingDetail = false }
+                        )
+                    }
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 124.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (layoutStyle == SettingsLayoutStyle.ACCORDION) {
+                            item {
+                                SettingsSearchBar(
+                                    query = searchQuery,
+                                    onQueryChange = { searchQuery = it }
+                                )
+                            }
+                            item {
+                                SettingsLayoutStylePicker(
+                                    selected = layoutStyle,
+                                    onSelect = { style ->
+                                        showingDetail = false
+                                        expandedAccordion = -1
+                                        viewModel.setSettingsLayoutStyle(style)
+                                    }
+                                )
+                            }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    filteredMetas.forEachIndexed { idx, meta ->
+                                        SettingsSegmentedRow(
+                                            meta = meta,
+                                            shape = segmentedCardShape(idx, filteredMetas.size),
+                                            isExpanded = expandedAccordion == meta.sectionIndex,
+                                            onClick = {
+                                                expandedAccordion = if (expandedAccordion == meta.sectionIndex) -1 else meta.sectionIndex
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        when (activeSection) {
                 0 -> { // Feature Studio
                     item {
                         WateeraCard(modifier = Modifier.fillMaxWidth()) {
@@ -1034,6 +1221,8 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+        }
             }
         }
         }

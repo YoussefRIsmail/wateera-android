@@ -106,4 +106,15 @@
     <string name="lock_prompt_subtitle">Use biometrics or screen lock</string>
     <string name="lock_unlock_btn">Unlock</string>
     <string name="motion_reduced_hint">Reduced motion respected automatically</string>
+
+    <string name="settings_search_hint">Search settings...</string>
+    <string name="settings_style_title">Settings layout style</string>
+    <string name="settings_style_hub">Hub</string>
+    <string name="settings_style_accordion">Accordions</string>
+    <string name="settings_style_bento">Bento</string>
+    <string name="settings_back_to_overview">Back to Settings</string>
+    <string name="settings_cat_features_desc">Smart modules, templates &amp; feature presets</string>
+    <string name="settings_cat_appearance_desc">Themes, Soft Dark, bilingual fonts &amp; text size</string>
+    <string name="settings_cat_prayer_desc">App language, prayer city &amp; alert reliability</string>
+    <string name="settings_cat_security_desc">Biometrics, Drive backup, updates &amp; ownership</string>
 </resources>
