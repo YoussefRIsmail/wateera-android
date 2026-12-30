@@ -519,9 +519,12 @@ fun WateeraTaskCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .clickable {
+                            .clickable(
+                                role = androidx.compose.ui.semantics.Role.Checkbox,
+                                onClickLabel = task.title
+                            ) {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 onToggleComplete()
                             },
@@ -529,7 +532,7 @@ fun WateeraTaskCard(
                     ) {
                         Icon(
                             imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                            contentDescription = null,
+                            contentDescription = if (task.isCompleted) task.title else null,
                             tint = if (task.isCompleted) semantics.success else priorityColor,
                             modifier = Modifier.size(24.dp)
                         )
@@ -605,7 +608,7 @@ fun WateeraTaskCard(
                     if (!task.isCompleted && onStartFocus != null) {
                         IconButton(
                             onClick = onStartFocus,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Timer,
@@ -617,11 +620,11 @@ fun WateeraTaskCard(
                     }
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = null,
+                            contentDescription = androidx.compose.ui.res.stringResource(com.wateera.app.R.string.toast_moved_to_trash),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(18.dp)
                         )

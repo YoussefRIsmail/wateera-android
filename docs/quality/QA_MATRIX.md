@@ -14,7 +14,7 @@ Legend: ✅ automated in CI · 🟡 emulator QA workflow (screenshots/logcat) ·
 | Locales ar-EG, ar, ur (RTL) / en, fr, tr, id (LTR) | string parity ✅; visual RTL via emulator AR run | 🟡 |
 | Themes: 4 surface modes, dynamic color | contrast unit test ✅; visual ⬜ | 🟡 |
 | Font scale 0.85–2.0, 360dp width, tablets/landscape | ⬜ |
-| TalkBack, 48dp targets, reduced motion | reduced motion honoured in splash/transitions; full TalkBack pass ⬜ |
+| TalkBack, 48dp targets, reduced motion | 48dp touch targets & Checkbox/Button semantics on Today/Habits/Notebook ✅; reduced motion honoured in splash/transitions ✅; full TalkBack pass ⬜ |
 | Migration 1→2→3 on real old DB | migrations explicit; instrumentation `MigrationTestHelper` test ⬜ (next) |
 | Backup restore cross-device (V2 Tink device-bound vs V3 portable) | V3 JVM round trip ✅; device ⬜ |
 | Alarms after reboot / TZ change, widgets, QS tile | ⬜ |

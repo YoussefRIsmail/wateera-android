@@ -334,9 +334,9 @@ private fun NoteBlockEditor(
                                 }
                                 IconButton(
                                     onClick = { if (blocks.size > 1) blocks.removeAt(idx) },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }

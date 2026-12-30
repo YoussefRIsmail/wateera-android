@@ -183,7 +183,7 @@ fun HabitsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (habit.type == "QUANTITATIVE") {
-                            // Clear 40dp -/+ controls for quantitative habits
+                            // Clear 48dp -/+ controls for quantitative habits
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -192,9 +192,12 @@ fun HabitsScreen(
                                     shape = androidx.compose.foundation.shape.CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(48.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .clickable(enabled = currentVal > 0 && !isFrozen) {
+                                        .clickable(
+                                            enabled = currentVal > 0 && !isFrozen,
+                                            role = androidx.compose.ui.semantics.Role.Button
+                                        ) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             onToggleHabit(habit, todayEpochDay, -1)
                                         }
@@ -212,9 +215,9 @@ fun HabitsScreen(
                                     shape = androidx.compose.foundation.shape.CircleShape,
                                     color = checkBg,
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(48.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .clickable {
+                                        .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                             onToggleHabit(habit, todayEpochDay, 1)
                                         }
@@ -222,7 +225,7 @@ fun HabitsScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = if (isDone) Icons.Default.CheckCircle else Icons.Default.Add,
-                                            contentDescription = null,
+                                            contentDescription = habit.title,
                                             tint = checkTint,
                                             modifier = Modifier.size(22.dp)
                                         )
@@ -230,14 +233,14 @@ fun HabitsScreen(
                                 }
                             }
                         } else {
-                            // Animated filled circular check button for boolean habits
+                            // Animated filled circular 48dp check button for boolean habits
                             androidx.compose.material3.Surface(
                                 shape = androidx.compose.foundation.shape.CircleShape,
                                 color = checkBg,
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(48.dp)
                                     .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .clickable {
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) {
                                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                         onToggleHabit(habit, todayEpochDay, 1)
                                     }
@@ -245,7 +248,7 @@ fun HabitsScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = if (isDone) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                                        contentDescription = null,
+                                        contentDescription = habit.title,
                                         tint = checkTint,
                                         modifier = Modifier.size(24.dp)
                                     )
