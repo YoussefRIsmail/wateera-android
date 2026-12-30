@@ -135,7 +135,11 @@ fun WateeraTheme(
         }
     }
 
-    val isEnglishLocale = prefs.localeMode == AppLocaleMode.ENGLISH
+    val isEnglishLocale = if (prefs.useSystemLocale) {
+        java.util.Locale.getDefault().language.lowercase() == "en"
+    } else {
+        prefs.localeMode == AppLocaleMode.ENGLISH
+    }
     val layoutDirection = if (isEnglishLocale) {
         androidx.compose.ui.unit.LayoutDirection.Ltr
     } else {

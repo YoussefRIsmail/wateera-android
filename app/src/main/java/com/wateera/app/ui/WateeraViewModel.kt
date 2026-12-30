@@ -439,26 +439,53 @@ class WateeraViewModel @Inject constructor(
         preferencesRepository.resetOnboarding()
     }
 
+    fun setUseSystemLocale(enabled: Boolean) = viewModelScope.launch {
+        preferencesRepository.setUseSystemLocale(enabled)
+        if (enabled) {
+            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_SYSTEM)
+        }
+    }
+
     fun applyTemplatePack(pack: com.wateera.app.core.templates.SmartTemplatePack) {
         viewModelScope.launch {
+            val mode = prefs.value.localeMode
             val existingTaskTitles = tasks.value.map { it.title.trim().lowercase() }.toSet()
             val existingHabitTitles = habits.value.map { it.title.trim().lowercase() }.toSet()
             var added = 0
-            pack.tasks(todayEpochDay).forEach { task ->
-                if (task.title.trim().lowercase() !in existingTaskTitles) {
-                    repository.saveTask(task)
+            pack.taskDefs().forEach { def ->
+                val alreadyExists = def.allTitlesLower().any { it in existingTaskTitles }
+                if (!alreadyExists) {
+                    repository.saveTask(
+                        TaskEntity(
+                            title = def.titleFor(mode),
+                            scheduledEpochDay = todayEpochDay,
+                            durationMinutes = def.durationMinutes,
+                            priority = def.priority,
+                            projectName = def.projectFor(mode),
+                            prayerAnchor = def.prayerAnchor.name,
+                            prayerOffsetMinutes = def.prayerOffsetMinutes,
+                            recurrenceRule = def.recurrenceRule
+                        )
+                    )
                     added++
                 }
             }
-            pack.habits().forEach { habit ->
-                if (habit.title.trim().lowercase() !in existingHabitTitles) {
-                    repository.saveHabit(habit)
+            pack.habitDefs().forEach { def ->
+                val alreadyExists = def.allTitlesLower().any { it in existingHabitTitles }
+                if (!alreadyExists) {
+                    repository.saveHabit(
+                        HabitEntity(title = def.titleFor(mode), colorHex = def.colorHex)
+                    )
                     added++
                 }
             }
+            val packLabel = pack.labelFor(mode)
             notify(
-                if (added > 0) "تمت إضافة قالب «${pack.labelArEg}» ($added عنصر) ✓"
-                else "قالب «${pack.labelArEg}» مضاف بالفعل ✓"
+                if (added > 0) {
+                    appContext.getString(com.wateera.app.R.string.template_added_toast, packLabel, added)
+                } else {
+                    appContext.getString(com.wateera.app.R.string.template_already_added_toast, packLabel)
+                }
             )
         }
     }

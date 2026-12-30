@@ -61,6 +61,8 @@
     <string name="template_work">عمل وبرمجة</string>
     <string name="template_worship">ورد وعبادة</string>
     <string name="template_ramadan">رمضان</string>
+    <string name="template_added_toast">تمت إضافة قالب «%1$s» (%2$d عنصر) ✓</string>
+    <string name="template_already_added_toast">قالب «%1$s» مضاف بالفعل ✓</string>
 
     <string name="audio_off">إيقاف</string>
     <string name="audio_rain">مطر هادئ</string>

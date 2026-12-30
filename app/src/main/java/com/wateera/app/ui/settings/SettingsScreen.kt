@@ -363,7 +363,7 @@ fun SettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     FilterChip(
-                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN,
+                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN,
                                         onClick = {
                                             viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.EGYPTIAN)
                                             com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_EGYPTIAN)
@@ -371,7 +371,7 @@ fun SettingsScreen(
                                         label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_egyptian), maxLines = 1, softWrap = false) }
                                     )
                                     FilterChip(
-                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.MSA,
+                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.MSA,
                                         onClick = {
                                             viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.MSA)
                                             com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_MSA)
@@ -379,7 +379,7 @@ fun SettingsScreen(
                                         label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_msa), maxLines = 1, softWrap = false) }
                                     )
                                     FilterChip(
-                                        selected = prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.ENGLISH,
+                                        selected = !prefs.useSystemLocale && prefs.localeMode == com.wateera.app.core.preferences.AppLocaleMode.ENGLISH,
                                         onClick = {
                                             viewModel.setLocale(com.wateera.app.core.preferences.AppLocaleMode.ENGLISH)
                                             com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_ENGLISH)
@@ -387,9 +387,9 @@ fun SettingsScreen(
                                         label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_english), maxLines = 1, softWrap = false) }
                                     )
                                     FilterChip(
-                                        selected = false,
+                                        selected = prefs.useSystemLocale,
                                         onClick = {
-                                            com.wateera.app.core.locale.LocaleHelper.applyAppLocale(com.wateera.app.core.locale.LocaleHelper.TAG_SYSTEM)
+                                            viewModel.setUseSystemLocale(true)
                                         },
                                         label = { Text(androidx.compose.ui.res.stringResource(com.wateera.app.R.string.studio_language_system), maxLines = 1, softWrap = false) }
                                     )

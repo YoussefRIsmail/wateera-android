@@ -4,16 +4,19 @@
 
 **Wateera (وَتيرة)** (`com.wateera.app`) is a calm, production-grade personal productivity, habit, worship, roadmap, and knowledge companion designed with first-class **Egyptian Arabic (`ar-EG`)**, **Modern Standard Arabic (`ar`)**, and **English (`en`)** support.
 
-## Overview & Architecture
+## Overview & Architecture (`v3.1.1`)
 
-- **Feature Studio (`مركز الميزات`)**: Every feature group (A–H) toggles ON/OFF at runtime via DataStore without deleting data, with 3 presets (*الوضع الرايق*, *الوضع المتكامل*, *وضع الطالب والمتعلم*).
-- **16 WCAG-Verified Themes**: Light (crisp elevated white cards), Dark, True AMOLED Black (`#000000`), Material You dynamic color, and bundled static weights for `Cairo`, `Tajawal`, and `IBM Plex Sans Arabic`.
-- **100% Offline-First Core**: Astronomical Prayer Times & Qibla compass (`PrayerEngine`), Hijri date (±2 day offset), Egyptian/MSA/English NLP Quick-Add + Voice Ramble, Room + `@Fts4` instant search, procedural offline ambient audio (`AudioTrack`), and hardware-backed **Google Tink AES-256-GCM** `.wateera` backups.
-- **Dual-Path Google Sign-In & Drive Sync**:
+- **4-Tab Floating Navigation Pill:** `Today / النهاردة` (Expressive Hero Card + Prayer countdown), `Rhythm / الإيقاع` (Habits + Worship + Digital Tasbeeh), `Growth / النمو` (Plans/Pomodoro + Smart Notebook + Goals/Roadmaps), and `Studio / الاستوديو` (5 organized settings sections + 8 toggleable Feature Studio groups A–H).
+- **3 Vibrant Material 3 Expressive Themes:** **Nile Pulse (`نيل وزمرد` — default)**, **Solar Flow (`فجر وشمس`)**, and **Neon Oasis (`واحة نيون`)** with **Light**, **Soft Dark**, and **Soft Obsidian** charcoal surfaces (**never harsh `#000000` pitch black**), plus Material You dynamic color.
+- **Offline Bilingual Font Library (13 Fonts):** 6 Arabic (`IBM Plex Sans Arabic`, `Cairo`, `Tajawal`, `Alexandria`, `Rubik`, `Amiri`) + 6 English (`Plus Jakarta Sans`, `Inter`, `Outfit`, `DM Sans`, `Space Grotesk`, `Merriweather` static) + `JetBrains Mono` for notebook code blocks, with live preview and `85%–125%` scale slider.
+- **Instant Multi-Language Switching (`ar-EG`, `ar`, `en`, `Auto`):** Uses `AppCompatDelegate.setApplicationLocales` + `AppLocalesMetadataHolderService` for Android 8–16 with automatic `RTL ↔ LTR` and Arabic/English font pairing.
+- **100% Offline-First Core:** Astronomical Prayer Times & Qibla compass (`PrayerEngine`), Hijri date (±2 day offset), bilingual Egyptian/MSA/English NLP Quick-Add + Voice Ramble, Room + `@Fts4` instant search, 1-tap trilingual starter templates (`SmartTemplatePack`), procedural offline ambient audio (`AudioTrack`), and hardware-backed **Google Tink AES-256-GCM** `.wateera` backups.
+- **Zero-Server Developer Announcements (`announcements.json`):** Polled every 15 minutes via `WorkManager` and immediately on foreground (`ON_RESUME`, debounced 60s), with the hidden Developer Broadcast Console strictly gated to verified `yousefzaky25@gmail.com`.
+- **Dual-Path Google Sign-In & Drive Sync (`drive.file`):**
   - **Primary (Native):** Android Credential Manager + `AuthorizationClient` (device Gmail picker).
-  - **Fallback (Browser PKCE):** AppAuth + Chrome Custom Tabs (`com.wateera.app:/oauth2redirect`) when no Gmail account exists on device or Play Services is unavailable.
+  - **Fallback (Browser PKCE):** AppAuth + Chrome Custom Tabs (`com.wateera.app:/oauth2redirect`).
   - **Encrypted `AuthState`:** Persisted via hardware-backed Google Tink AES-256-GCM.
-- **In-App GitHub Auto-Updater**: Checks `releases/latest` automatically on launch and manually in **Settings → الأمان**, downloads the `.apk` with live progress, and launches Android's installer directly via `FileProvider` (with browser fallback).
+- **In-App GitHub Auto-Updater:** Checks `releases/latest` automatically on launch and manually in **Studio → Updates**, downloads the signed `app-release.apk` only (debug builds isolated via `.debug`), and launches Android's installer via `FileProvider`.
 
 ## Google Sign-In & Drive OAuth Setup
 

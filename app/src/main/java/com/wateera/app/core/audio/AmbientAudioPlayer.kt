@@ -140,12 +140,22 @@ class AmbientAudioPlayer @Inject constructor() {
                 .setBufferSizeInBytes(pcm.size * 2)
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
-            track.write(pcm, 0, pcm.size)
-            track.play()
-            kotlinx.coroutines.delay(550)
-            track.release()
+            if (track.state != AudioTrack.STATE_INITIALIZED) {
+                runCatching { track.release() }
+                return@launch
+            }
+            try {
+                track.write(pcm, 0, pcm.size)
+                track.play()
+                kotlinx.coroutines.delay(550)
+            } finally {
+                runCatching { track.stop() }
+                runCatching { track.release() }
+            }
         }
     }
+
+    fun pause() = stop()
 
     fun stop() {
         audioJob?.cancel()

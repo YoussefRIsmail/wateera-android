@@ -62,6 +62,7 @@ data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val nickname: String = "بطل",
     val localeMode: AppLocaleMode = AppLocaleMode.EGYPTIAN,
+    val useSystemLocale: Boolean = false,
     val themePresetId: String = "nile_pulse",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
@@ -166,6 +167,7 @@ class PreferencesRepository @Inject constructor(
         val ARABIC_FONT = stringPreferencesKey("arabic_font_preset")
         val ENGLISH_FONT = stringPreferencesKey("english_font_preset")
         val FONT_SCALE_FLOAT = androidx.datastore.preferences.core.floatPreferencesKey("font_scale_percent")
+        val USE_SYSTEM_LOCALE = booleanPreferencesKey("use_system_locale")
     }
 
     val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
@@ -173,6 +175,7 @@ class PreferencesRepository @Inject constructor(
             onboardingCompleted = p[Keys.ONBOARDING] ?: false,
             nickname = p[Keys.NICKNAME] ?: "بطل",
             localeMode = AppLocaleMode.entries.firstOrNull { it.name == p[Keys.LOCALE] } ?: AppLocaleMode.EGYPTIAN,
+            useSystemLocale = p[Keys.USE_SYSTEM_LOCALE] ?: false,
             themePresetId = p[Keys.THEME_PRESET] ?: "nile_pulse",
             themeMode = ThemeMode.fromStored(p[Keys.THEME_MODE]),
             dynamicColorEnabled = p[Keys.DYNAMIC_COLOR] ?: false,
@@ -222,6 +225,7 @@ class PreferencesRepository @Inject constructor(
             it[Keys.ONBOARDING] = true
             if (nickname.isNotBlank()) it[Keys.NICKNAME] = nickname.trim()
             it[Keys.LOCALE] = locale.name
+            it[Keys.USE_SYSTEM_LOCALE] = false
         }
     }
 
@@ -285,7 +289,13 @@ class PreferencesRepository @Inject constructor(
     }
 
     suspend fun setNickname(name: String) = dataStore.edit { it[Keys.NICKNAME] = name.trim().ifEmpty { "بطل" } }
-    suspend fun setLocale(locale: AppLocaleMode) = dataStore.edit { it[Keys.LOCALE] = locale.name }
+    suspend fun setLocale(locale: AppLocaleMode) = dataStore.edit {
+        it[Keys.LOCALE] = locale.name
+        it[Keys.USE_SYSTEM_LOCALE] = false
+    }
+    suspend fun setUseSystemLocale(enabled: Boolean) = dataStore.edit {
+        it[Keys.USE_SYSTEM_LOCALE] = enabled
+    }
     suspend fun setThemePreset(id: String) = dataStore.edit { it[Keys.THEME_PRESET] = id }
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     suspend fun setDynamicColor(enabled: Boolean) = dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }

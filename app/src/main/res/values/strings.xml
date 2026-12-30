@@ -61,6 +61,8 @@
     <string name="template_work">Work &amp; Dev</string>
     <string name="template_worship">Daily Worship</string>
     <string name="template_ramadan">Ramadan</string>
+    <string name="template_added_toast">Added “%1$s” template (%2$d items) ✓</string>
+    <string name="template_already_added_toast">“%1$s” template is already added ✓</string>
 
     <string name="audio_off">Off</string>
     <string name="audio_rain">Soft Rain</string>

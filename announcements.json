@@ -1,12 +1,13 @@
 {
   "announcements": [
     {
-    "id": "msg-1798554819",
-    "title": "🌱 ساعدنا في نشر وتيرة",
-    "body": "لو وتيرة فرق في يومك، شاركه مع صحابك عشان الفايدة توصل لكل الناس.\n\nشكراً لدعمك المستمر!",
-    "target": "all",
-    "actionLabel": "مشاركة التطبيق",
-    "actionUrl": "https://github.com/YoussefRIsmail/wateera-android/releases/latest",
-    "createdAt": "2026-12-29T14:33:39.128708Z"
-    }  ]
+      "id": "msg-1798554819",
+      "title": "🌱 ساعدنا في نشر وتيرة",
+      "body": "لو وتيرة فرق في يومك، شاركه مع صحابك عشان الفايدة توصل لكل الناس.\n\nشكراً لدعمك المستمر!",
+      "target": "all",
+      "actionLabel": "مشاركة التطبيق",
+      "actionUrl": "https://github.com/YoussefRIsmail/wateera-android/releases/latest",
+      "createdAt": "2026-12-29T14:33:39.128708Z"
+    }
+  ]
 }
