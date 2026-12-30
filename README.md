@@ -3,14 +3,14 @@
   <h1>Wateera (وَتيرة) — Native Android</h1>
   <p><strong>Calm, Offline-First Personal Productivity, Habits, Worship &amp; Knowledge Companion</strong></p>
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/version-v4.1.0-0B7A70?style=for-the-badge" />
+    <img alt="Version" src="https://img.shields.io/badge/version-v4.2.0-0B7A70?style=for-the-badge" />
     <img alt="Platform" src="https://img.shields.io/badge/Android-API%2026–36-1B262A?style=for-the-badge" />
     <img alt="Stack" src="https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203%20Expressive-6366F1?style=for-the-badge" />
     <img alt="Locales" src="https://img.shields.io/badge/Locales-7%20Languages%20(364%20keys)-F59E0B?style=for-the-badge" />
     <img alt="License" src="https://img.shields.io/badge/License-Proprietary-DC2626?style=for-the-badge" />
   </p>
   <p>
-    <a href="https://github.com/YoussefRIsmail/wateera-android/releases/latest"><strong>⬇️ Download Latest Release APK (v4.1.0)</strong></a>
+    <a href="https://github.com/YoussefRIsmail/wateera-android/releases/latest"><strong>⬇️ Download Latest Release APK (v4.2.0)</strong></a>
     &nbsp;•&nbsp;
     <a href="CHANGELOG_AR.md"><strong>📋 سجل التحديثات (Arabic)</strong></a>
     &nbsp;•&nbsp;
@@ -65,7 +65,7 @@ All fonts are bundled locally in `app/src/main/res/font/` (100% offline, with ex
 
 ---
 
-## 🌍 7 Supported Locales (100% Key Parity — 351 Keys Each)
+## 🌍 7 Supported Locales (100% Key Parity — 364 Keys Each)
 
 Instant per-app switching via `AppCompatDelegate.setApplicationLocales` + `AppLocalesMetadataHolderService` (Android 8–16):
 
@@ -121,3 +121,8 @@ See [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), and [`OWNERSHIP.md`](OWNERSHIP.md)
 - **Developer:** Eng. Youssef Reda
 - **Phone / WhatsApp:** +20 101 958 4594 (`01019584594`)
 - **Email:** yousefzaky25@outlook.com
+
+## 📚 Engineering Docs (v4.2.0)
+- [Architecture](docs/architecture/ARCHITECTURE.md) · [Feature Map](docs/architecture/FEATURE_MAP.md)
+- [Security Review](docs/security/SECURITY_REVIEW.md) · [Database Migrations](docs/migrations/DATABASE_MIGRATIONS.md)
+- [QA Matrix](docs/quality/QA_MATRIX.md) · [Baseline Audit](docs/audit/BASELINE.md) · [Pros & Cons](docs/audit/PROS_CONS.md)

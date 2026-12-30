@@ -126,8 +126,6 @@ class WateeraViewModel @Inject constructor(
     val trashedNotes: StateFlow<List<NoteEntity>> = repository.trashedNotes
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val pomodoroSessions: StateFlow<List<PomodoroSessionEntity>> = repository.pomodoroSessions
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _searchResults = MutableStateFlow<List<GlobalSearchFtsEntity>>(emptyList())
     val searchResults: StateFlow<List<GlobalSearchFtsEntity>> = _searchResults.asStateFlow()
