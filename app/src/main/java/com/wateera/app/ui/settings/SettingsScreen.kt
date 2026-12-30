@@ -433,7 +433,7 @@ fun SettingsScreen(
                                             FeaturePreset.CALM_MINIMALIST -> R.string.onb_preset_calm_title
                                             FeaturePreset.FULL_POWER -> R.string.onb_preset_full_title
                                             FeaturePreset.STUDENT_LEARNER -> R.string.onb_preset_student_title
-                                            FeaturePreset.CUSTOM -> R.string.settings_tab_features
+                                            FeaturePreset.CUSTOM -> R.string.studio_tab_features
                                         }
                                         FilterChip(
                                             selected = isSelected,
