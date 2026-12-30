@@ -1,60 +1,112 @@
-# Wateera (وَتيرة) — Native Android
+<div align="center">
+  <img src="docs/assets/wateera_icon.png" alt="Wateera App Icon" width="112" height="112" />
+  <h1>Wateera (وَتيرة) — Native Android</h1>
+  <p><strong>Calm, Offline-First Personal Productivity, Habits, Worship &amp; Knowledge Companion</strong></p>
+  <p>
+    <img alt="Version" src="https://img.shields.io/badge/version-v3.4.0-0D9488?style=for-the-badge" />
+    <img alt="Platform" src="https://img.shields.io/badge/Android-API%2026–36-1B262A?style=for-the-badge" />
+    <img alt="Stack" src="https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203%20Expressive-6366F1?style=for-the-badge" />
+    <img alt="Locales" src="https://img.shields.io/badge/Locales-7%20Languages-F59E0B?style=for-the-badge" />
+    <img alt="License" src="https://img.shields.io/badge/License-Proprietary-DC2626?style=for-the-badge" />
+  </p>
+  <p>
+    <a href="https://github.com/YoussefRIsmail/wateera-android/releases/latest"><strong>⬇️ Download Latest Release APK</strong></a>
+    &nbsp;•&nbsp;
+    <a href="CHANGELOG_AR.md"><strong>📋 سجل التحديثات (Arabic)</strong></a>
+    &nbsp;•&nbsp;
+    <a href="OWNERSHIP.md"><strong>🔒 Ownership &amp; License</strong></a>
+  </p>
+</div>
 
-> **100% Native Android • Offline-First • Kotlin + Jetpack Compose + Material 3**
+---
 
-**Wateera (وَتيرة)** (`com.wateera.app`) is a calm, production-grade personal productivity, habit, worship, roadmap, and knowledge companion designed with first-class **Egyptian Arabic (`ar-EG`)**, **Modern Standard Arabic (`ar`)**, and **English (`en`)** support.
+## ✨ Visual Identity & Themes (`Material 3 Expressive`)
 
-## Overview & Architecture (`v3.1.1`)
+| Theme | Arabic Name | Primary | Secondary | Tertiary | Role |
+|---|---|---|---|---|---|
+| **Nile Pulse** | نيل وزمرد | `#0D9488` | `#F59E0B` | `#6366F1` | Default • Calm & balanced |
+| **Solar Flow** | فجر وشمس | `#EA580C` | `#7C3AED` | `#10B981` | Warm & energizing |
+| **Neon Oasis** | واحة نيون | `#5B4CF5` | `#06B6D4` | `#EAB308` | Bold modern contrast |
 
-- **4-Tab Floating Navigation Pill:** `Today / النهاردة` (Expressive Hero Card + Prayer countdown), `Rhythm / الإيقاع` (Habits + Worship + Digital Tasbeeh), `Growth / النمو` (Plans/Pomodoro + Smart Notebook + Goals/Roadmaps), and `Studio / الاستوديو` (5 organized settings sections + 8 toggleable Feature Studio groups A–H).
-- **3 Vibrant Material 3 Expressive Themes:** **Nile Pulse (`نيل وزمرد` — default)**, **Solar Flow (`فجر وشمس`)**, and **Neon Oasis (`واحة نيون`)** with **Light**, **Soft Dark**, and **Soft Obsidian** charcoal surfaces (**never harsh `#000000` pitch black**), plus Material You dynamic color.
-- **Offline Bilingual Font Library (13 Fonts):** 6 Arabic (`IBM Plex Sans Arabic`, `Cairo`, `Tajawal`, `Alexandria`, `Rubik`, `Amiri`) + 6 English (`Plus Jakarta Sans`, `Inter`, `Outfit`, `DM Sans`, `Space Grotesk`, `Merriweather` static) + `JetBrains Mono` for notebook code blocks, with live preview and `85%–125%` scale slider.
-- **Instant Multi-Language Switching (`ar-EG`, `ar`, `en`, `Auto`):** Uses `AppCompatDelegate.setApplicationLocales` + `AppLocalesMetadataHolderService` for Android 8–16 with automatic `RTL ↔ LTR` and Arabic/English font pairing.
-- **100% Offline-First Core:** Astronomical Prayer Times & Qibla compass (`PrayerEngine`), Hijri date (±2 day offset), bilingual Egyptian/MSA/English NLP Quick-Add + Voice Ramble, Room + `@Fts4` instant search, 1-tap trilingual starter templates (`SmartTemplatePack`), procedural offline ambient audio (`AudioTrack`), and hardware-backed **Google Tink AES-256-GCM** `.wateera` backups.
-- **Zero-Server Developer Announcements (`announcements.json`):** Polled every 15 minutes via `WorkManager` and immediately on foreground (`ON_RESUME`, debounced 60s), with the hidden Developer Broadcast Console strictly gated to verified `yousefzaky25@gmail.com`.
-- **Dual-Path Google Sign-In & Drive Sync (`drive.file`):**
-  - **Primary (Native):** Android Credential Manager + `AuthorizationClient` (device Gmail picker).
-  - **Fallback (Browser PKCE):** AppAuth + Chrome Custom Tabs (`com.wateera.app:/oauth2redirect`).
-  - **Encrypted `AuthState`:** Persisted via hardware-backed Google Tink AES-256-GCM.
-- **In-App GitHub Auto-Updater:** Checks `releases/latest` automatically on launch and manually in **Studio → Updates**, downloads the signed `app-release.apk` only (debug builds isolated via `.debug`), and launches Android's installer via `FileProvider`.
+- **Surface Modes:** **Light**, **Soft Dark**, **Soft Obsidian** (elevated charcoal surfaces — **never harsh `#000000` pitch black**), and **Auto (System)**, plus **Material You** dynamic color on Android 12+.
+- **Expressive Tokens:** `HeroCardShape (28.dp)`, `TimelineCardShape (20.dp)`, `FloatingPillShape (32.dp)`, `WateeraSwitch` with check-icon thumb, `WateeraEmptyState`, and tabular numerals (`tnum`) on every clock, countdown, timer, and XP counter.
 
-## Google Sign-In & Drive OAuth Setup
+---
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create/select a free project.
-2. Enable the **Google Drive API**.
-3. Configure the **OAuth consent screen** (External → add scope `https://www.googleapis.com/auth/drive.file`).
-4. Create two OAuth 2.0 Client IDs:
-   - **Web Application** client ID → add as GitHub Secret `WATEERA_GOOGLE_WEB_CLIENT_ID`.
-   - **Android** client ID (package `com.wateera.app`, your keystore SHA-1) → add as GitHub Secret `WATEERA_GOOGLE_ANDROID_CLIENT_ID`.
-5. Browser OAuth callback scheme is already registered in `AndroidManifest.xml` as `com.wateera.app:/oauth2redirect`.
+## 📱 App Screens & Navigation Architecture
 
-## Release Signing Setup (GitHub Secrets)
+Wateera uses a **4-Tab Floating Navigation Pill** (`Today` / `Rhythm` / `Growth` / `Studio`) with an elevated circular `+` Quick-Add FAB, smooth Material 3 fade-through transitions, and generous bottom clearance (`124.dp`) so content never hides behind the navigation bar.
 
-To produce properly signed release APKs in CI:
+| Tab | Arabic | Sub-Screens & Features |
+|---|---|---|
+| **1. Today** | **النهاردة** | Expressive Hero Card (theme-harmonized gradient, localized next prayer countdown, animated circular completion ring), XP & level badge, overbooked replan banner (`رتّب اللي فاضل`), morning/evening rituals, swipeable task cards, energy filter, and global search trigger. |
+| **2. Rhythm** | **الإيقاع** | **Habits** (21-day mini heatmap, streak counter, compassionate Rest-Day / Streak Freeze, confirmation-guarded delete), **Worship** (Astronomical Prayer Times, Qibla compass, Salah/Qada tracker, Adhkar, Khatmah planner, Ramadan mode), and **Digital Tasbeeh** (haptic counter with 33/99/100 goals). |
+| **3. Growth** | **النمو** | **Plans & Focus** (Visual timeline, weekly grid, Eisenhower matrix, Pomodoro timer with procedural offline ambient audio), **Smart Notebook** (block-based notes with checklists, callouts, backlinks, per-block RTL/LTR toggle, `JetBrains Mono` code blocks, PDF/Markdown export), and **Goals & Roadmaps** (Kanban/List goals, milestones, learning resources). |
+| **4. Studio** | **الاستوديو** | Organized hub with **Feature Studio** (all 8 modular groups A–H + 1-tap trilingual starter templates + re-run onboarding), **Appearance & Languages** (3 themes, surface modes, 7 languages with instant `RTL ↔ LTR`, live bilingual font preview, `85%–125%` scale slider), **Prayer & Alerts** (calculation methods, Asr madhhab, OEM battery guide), **Security & Backup** (Dual-Path Google Sign-In, Biometric/PIN lock, APK Integrity badge, Tink-encrypted `.wateera` backup), and **Updates & Developer** (GitHub auto-updater, announcements, ownership card, and strictly gated Developer Broadcast Console). |
 
-```bash
-base64 -w 0 release.keystore
-```
+**Additional Surfaces:**
+- **4-Step Onboarding Wizard** (`OnboardingWizard.kt`)
+- **Quick-Add Bilingual NLP Sheet & Voice Ramble** (`ArabicTaskNlpParser.kt`)
+- **Global Instant Search (`@Fts4`) & Trash Recovery** (`GlobalSearchSheet.kt`)
+- **4 Jetpack Glance Home Screen Widgets** (Today Tasks, Prayer Countdown, Habit Check-in, Countdown & Focus)
+- **Quick Settings Tile** (`QuickTaskTileService.kt`)
 
-Add these 4 repository secrets under **Settings → Secrets and variables → Actions**:
-- `SIGNING_KEYSTORE_BASE64`
-- `SIGNING_KEYSTORE_PASSWORD`
-- `SIGNING_KEY_ALIAS`
-- `SIGNING_KEY_PASSWORD`
+---
 
-*(CI strictly requires `SIGNING_KEYSTORE_BASE64` on official `v*` tag releases so debug-signed APKs are never shipped as public updates. Debug builds are isolated via `applicationIdSuffix = ".debug"`.)*
+## 🔤 Offline Bilingual Font Library (13 Bundled Fonts)
 
-## How to Test, Build & Ship a New Update
+All fonts are bundled locally in `app/src/main/res/font/` (100% offline, with explicit `FontVariation.weight` mappings for variable fonts and `letterSpacing = 0.sp` for Arabic scripts):
 
-All builds run exclusively in **GitHub Actions** via [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml):
+| Category | Bundled Fonts |
+|---|---|
+| **Arabic (6)** | `IBM Plex Sans Arabic` (default), `Cairo`, `Tajawal`, `Alexandria`, `Rubik`, `Amiri` |
+| **Latin / English (6)** | `Plus Jakarta Sans` (default), `Inter`, `Outfit`, `DM Sans`, `Space Grotesk`, `Merriweather` (lightweight static Regular/Bold) |
+| **Code Blocks (1)** | `JetBrains Mono` (auto-applied to Smart Notebook code blocks) |
 
-1. Push to `main` → runs **Android Lint**, **Unit Tests** (`ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GitHubAnnouncementManagerTest`, `ArabicTaskNlpParserTest`, `GoogleDriveSyncErrorTest`, `DeveloperAuthGuardTest`, `WateeraCoreTest`), and builds **Debug & Release APKs**.
-2. Ship a new public update automatically:
-   ```bash
-   git tag v3.1.1
-   git push origin v3.1.1
-   ```
-   GitHub Actions automatically publishes a **GitHub Release** containing **only** the signed `app-release.apk` with Arabic release notes extracted from [`CHANGELOG_AR.md`](CHANGELOG_AR.md), and existing Wateera installs detect the update on launch.
+---
+
+## 🌍 7 Supported Locales (100% Key Parity — 73 Keys Each)
+
+Instant per-app switching via `AppCompatDelegate.setApplicationLocales` + `AppLocalesMetadataHolderService` (Android 8–16):
+
+| Locale | Language | Direction |
+|---|---|---|
+| `ar-rEG` | العربية (مصر) | RTL |
+| `ar` | العربية (الفصحى) | RTL |
+| `ur` | اردو (Urdu) | RTL |
+| `en` | English | LTR |
+| `fr` | Français | LTR |
+| `tr` | Türkçe | LTR |
+| `id` | Bahasa Indonesia | LTR |
+
+---
+
+## 🔒 Security & Privacy Architecture
+
+- **Strict HTTPS-Only Networking (`network_security_config.xml`):** Cleartext HTTP blocked globally (`cleartextTrafficPermitted="false"`); user CAs restricted strictly to `<debug-overrides>`.
+- **Safe External Intents (`SafeIntentHelper.kt`):** Rejects non-`https://` schemes (`http://`, `file://`, `javascript:`, `intent://`) on notification and announcement actions.
+- **Offline APK Integrity Verification (`ApkIntegrityVerifier.kt`):** Verifies the live APK signing certificate SHA-256 against the official permanent release key in constant time (shown as a status badge in **Studio → Security**).
+- **Hardware-Backed Encryption (`SensitiveFieldCipher.kt` & `CryptoBackupManager.kt`):** Google Tink **AES-256-GCM** backed by Android Keystore for encrypted `.wateera` backups, `AuthState`, and sensitive local fields.
+- **Dual-Path Google Sign-In (`drive.file`):** Credential Manager + `AuthorizationClient` (primary) with AppAuth PKCE via Chrome Custom Tabs (`com.wateera.app:/oauth2redirect`) fallback.
+- **Zero-Server Developer Announcements (`announcements.json`):** Polled every 15 minutes via `WorkManager` and on foreground (`ON_RESUME`, debounced 60s). Hidden Developer Broadcast Console strictly gated to verified `yousefzaky25@gmail.com`.
+
+---
+
+## ⚙️ Build, Signing & Release (GitHub Actions Only)
+
+All lint, unit tests, R8 shrinking, and APK signing run strictly in **GitHub Actions** via [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml) (JDK 17):
+
+- **Required Release Secrets:** `SIGNING_KEYSTORE_BASE64`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` (enforced on `v*` tags; debug builds are isolated via `applicationIdSuffix = ".debug"`).
+- **OAuth Secrets:** `WATEERA_GOOGLE_WEB_CLIENT_ID`, `WATEERA_GOOGLE_ANDROID_CLIENT_ID`.
+- **Unit Test Suite:** `ThemeContrastTest`, `GitHubUpdateCheckerTest`, `GitHubAnnouncementManagerTest`, `ArabicTaskNlpParserTest`, `GoogleDriveSyncErrorTest`, `DeveloperAuthGuardTest`, `SafeIntentHelperTest`, `ApkIntegrityAndCipherTest`, `WateeraCoreTest`.
+- **Ship a New Release:**
+  ```bash
+  git tag v3.4.0
+  git push origin v3.4.0
+  ```
+  GitHub Actions publishes **only** the signed `app-release.apk` with Arabic release notes extracted from [`CHANGELOG_AR.md`](CHANGELOG_AR.md).
+
+---
 
 ## Ownership & License
 
