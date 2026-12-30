@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وتیرہ</string>
+    <string name="tile_quick_task">فوری کام</string>
+    <string name="shortcut_add_task">کام شامل کریں</string>
+    <string name="shortcut_pomodoro">پوموڈورو</string>
+    <string name="shortcut_new_note">نیا نوٹ</string>
+    <string name="shortcut_athkar">اذکار</string>
+
+    <string name="widget_today_title">وتیرہ آج</string>
+    <string name="widget_today_desc">آج کے کام اور فوری اضافہ</string>
+    <string name="widget_prayer_title">نماز کا وقت</string>
+    <string name="widget_prayer_desc">اگلی نماز اور ہجری تاریخ</string>
+    <string name="widget_habits_title">عادات کی نگرانی</string>
+    <string name="widget_habits_desc">ایک ٹیپ سے روزانہ کی عادات</string>
+    <string name="widget_countdown_title">الٹی گنتی اور توجہ</string>
+    <string name="widget_countdown_desc">باقی دن یا پوموڈورو شروع کریں</string>
+
+    <string name="nav_today">آج</string>
+    <string name="nav_rhythm">ردھم</string>
+    <string name="nav_growth">ترقی</string>
+    <string name="nav_studio">اسٹوڈیو</string>
+    <string name="nav_plans">منصوبے</string>
+    <string name="nav_habits">عادات</string>
+    <string name="nav_worship">عبادت</string>
+    <string name="nav_notebook">ڈائری</string>
+    <string name="nav_roadmaps">اہداف</string>
+    <string name="nav_settings">سیٹنگز</string>
+    <string name="nav_more">مزید</string>
+    <string name="nav_sections_title">وتیرہ کے حصے</string>
+    <string name="nav_roadmaps_learning">اہداف اور سیکھنا</string>
+    <string name="nav_feature_studio_settings">فیچر اسٹوڈیو اور سیٹنگز</string>
+
+    <string name="greeting_morning">صبح بخیر %1$s، پرامن دن کے لیے تیار</string>
+    <string name="greeting_afternoon">دوپہر بخیر %1$s، رفتار برقرار رکھیں</string>
+    <string name="greeting_evening">شام بخیر %1$s، سکون سے دن مکمل کریں</string>
+    <string name="greeting_night">شب بخیر %1$s، آرام کریں</string>
+    <string name="today_progress_label">آج کی پیش رفت: %1$d از %2$d</string>
+    <string name="today_next_prayer">اگلی نماز: %1$s • %2$s بعد</string>
+    <string name="today_overbooked_chip">آج مصروف دن ہے (%1$d منٹ)</string>
+    <string name="empty_today">فی الحال سب پرسکون ہے — کچھ آرام کریں!</string>
+    <string name="toast_task_completed">شاباش! کام مکمل ہوا</string>
+    <string name="all_tasks_done">دن مکمل ہوا — بہت خوب!</string>
+    <string name="overbooked_warning">آج مصروف ہے — کوئی کام کل پر منتقل کریں؟</string>
+    <string name="replan_button">باقی دوبارہ ترتیب دیں</string>
+    <string name="streak_freeze_active">آج اسٹریک محفوظ وقفے پر ہے</string>
+    <string name="feature_studio_title">فیچر اسٹوڈیو</string>
+    <string name="voice_ramble_cta">بول کر بتائیں، میں ترتیب دوں گا</string>
+
+    <string name="studio_language_title">زبان / Language</string>
+    <string name="studio_language_subtitle">فوری RTL/LTR اور فونٹ تبدیلی کے ساتھ</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">خودکار (سسٹم)</string>
+    <string name="studio_rerun_onboarding">ابتدائی گائیڈ دوبارہ چلائیں</string>
+
+    <string name="template_pack_title">فوری آغاز کے ٹیمپلیٹس</string>
+    <string name="template_pack_subtitle">بغیر تکرار کے تیار کام اور عادات</string>
+    <string name="template_student">طالب علم</string>
+    <string name="template_work">کام اور پروگرامنگ</string>
+    <string name="template_worship">روزانہ عبادت</string>
+    <string name="template_ramadan">رمضان</string>
+    <string name="template_added_toast">“%1$s” ٹیمپلیٹ شامل ہو گیا (%2$d آئٹمز) ✓</string>
+    <string name="template_already_added_toast">“%1$s” ٹیمپلیٹ پہلے سے شامل ہے ✓</string>
+
+    <string name="audio_off">بند</string>
+    <string name="audio_rain">ہلکی بارش</string>
+    <string name="audio_white">وائٹ نوائز</string>
+    <string name="audio_drone">گہرا سکون</string>
+
+    <string name="cloud_backup_title">انکرپٹڈ کلاؤڈ بیک اپ (Google Drive)</string>
+    <string name="cloud_backup_subtitle">نجی appDataFolder — آپ کی ذاتی فائلوں کو نہیں چھوتا</string>
+    <string name="cloud_backup_upload">کلاؤڈ پر محفوظ کریں</string>
+    <string name="cloud_backup_restore">کلاؤڈ سے بحال کریں</string>
+
+    <string name="update_section_title">خودکار اپ ڈیٹس</string>
+    <string name="update_check_now">ابھی چیک کریں</string>
+    <string name="auth_sign_in_google">Google سے سائن ان کریں</string>
+    <string name="auth_sign_out">سائن آؤٹ</string>
+
+    <string name="notif_channel_tasks">کام کی یاددہانیاں</string>
+    <string name="notif_channel_prayers">نماز اور اذان الرٹس</string>
+    <string name="notif_channel_pomodoro">پوموڈورو فوکس ٹائمر</string>
+</resources>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wateera</string>
+    <string name="tile_quick_task">Tugas Cepat</string>
+    <string name="shortcut_add_task">Tambah tugas</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_new_note">Catatan baru</string>
+    <string name="shortcut_athkar">Dzikir</string>
+
+    <string name="widget_today_title">Wateera Hari Ini</string>
+    <string name="widget_today_desc">Tugas harian interaktif dan tambah cepat</string>
+    <string name="widget_prayer_title">Hitung Mundur Sholat</string>
+    <string name="widget_prayer_desc">Waktu sholat berikutnya dan tanggal Hijriah</string>
+    <string name="widget_habits_title">Cek Kebiasaan</string>
+    <string name="widget_habits_desc">Tandai kebiasaan harian sekali ketuk</string>
+    <string name="widget_countdown_title">Hitung Mundur &amp; Fokus</string>
+    <string name="widget_countdown_desc">Sisa hari menuju target atau mulai Pomodoro</string>
+
+    <string name="nav_today">Hari Ini</string>
+    <string name="nav_rhythm">Ritme</string>
+    <string name="nav_growth">Tumbuh</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_plans">Rencana</string>
+    <string name="nav_habits">Kebiasaan</string>
+    <string name="nav_worship">Ibadah</string>
+    <string name="nav_notebook">Catatan</string>
+    <string name="nav_roadmaps">Target</string>
+    <string name="nav_settings">Setelan</string>
+    <string name="nav_more">Lainnya</string>
+    <string name="nav_sections_title">Bagian Wateera</string>
+    <string name="nav_roadmaps_learning">Target &amp; Belajar</string>
+    <string name="nav_feature_studio_settings">Studio Fitur &amp; Setelan</string>
+
+    <string name="greeting_morning">Selamat pagi %1$s, siap jalani hari tenang</string>
+    <string name="greeting_afternoon">Selamat siang %1$s, jaga ritmemu</string>
+    <string name="greeting_evening">Selamat sore %1$s, tuntaskan dengan tenang</string>
+    <string name="greeting_night">Selamat malam %1$s, istirahat yang cukup</string>
+    <string name="today_progress_label">Progres hari ini: %1$d dari %2$d</string>
+    <string name="today_next_prayer">Sholat berikutnya: %1$s • dalam %2$s</string>
+    <string name="today_overbooked_chip">Hari ini cukup padat (%1$d mnt)</string>
+    <string name="empty_today">Semua sudah beres — tarik napas sejenak!</string>
+    <string name="toast_task_completed">Mantap! Tugas selesai</string>
+    <string name="all_tasks_done">Hari selesai — kerja bagus!</string>
+    <string name="overbooked_warning">Jadwal padat — geser tugas ke besok?</string>
+    <string name="replan_button">Atur ulang sisanya</string>
+    <string name="streak_freeze_active">Streak dijeda aman hari ini</string>
+    <string name="feature_studio_title">Studio Fitur</string>
+    <string name="voice_ramble_cta">Ceritakan saja, saya rapikan</string>
+
+    <string name="studio_language_title">Bahasa / Language</string>
+    <string name="studio_language_subtitle">Ganti instan dengan RTL/LTR &amp; font otomatis</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">Otomatis (Sistem)</string>
+    <string name="studio_rerun_onboarding">Ulangi panduan awal</string>
+
+    <string name="template_pack_title">Template Awal 1 Ketuk</string>
+    <string name="template_pack_subtitle">Tugas dan kebiasaan siap pakai tanpa duplikat</string>
+    <string name="template_student">Pelajar</string>
+    <string name="template_work">Kerja &amp; Dev</string>
+    <string name="template_worship">Ibadah Harian</string>
+    <string name="template_ramadan">Ramadan</string>
+    <string name="template_added_toast">Template “%1$s” ditambahkan (%2$d item) ✓</string>
+    <string name="template_already_added_toast">Template “%1$s” sudah ditambahkan ✓</string>
+
+    <string name="audio_off">Mati</string>
+    <string name="audio_rain">Hujan Lembut</string>
+    <string name="audio_white">White Noise</string>
+    <string name="audio_drone">Ambience Tenang</string>
+
+    <string name="cloud_backup_title">Cadangan Cloud Terenkripsi (Google Drive)</string>
+    <string name="cloud_backup_subtitle">appDataFolder privat — tidak menyentuh file pribadi</string>
+    <string name="cloud_backup_upload">Simpan ke Cloud</string>
+    <string name="cloud_backup_restore">Pulihkan dari Cloud</string>
+
+    <string name="update_section_title">Pembaruan Otomatis</string>
+    <string name="update_check_now">Periksa sekarang</string>
+    <string name="auth_sign_in_google">Masuk dengan Google</string>
+    <string name="auth_sign_out">Keluar</string>
+
+    <string name="notif_channel_tasks">Pengingat Tugas</string>
+    <string name="notif_channel_prayers">Pengingat Sholat &amp; Adzan</string>
+    <string name="notif_channel_pomodoro">Timer Fokus Pomodoro</string>
+</resources>

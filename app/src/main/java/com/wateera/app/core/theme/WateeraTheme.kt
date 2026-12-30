@@ -135,15 +135,17 @@ fun WateeraTheme(
         }
     }
 
-    val isEnglishLocale = if (prefs.useSystemLocale) {
-        java.util.Locale.getDefault().language.lowercase() == "en"
+    val systemLang = java.util.Locale.getDefault().language.lowercase()
+    val useRtl = if (prefs.useSystemLocale) {
+        systemLang in setOf("ar", "ur", "fa", "he")
     } else {
-        prefs.localeMode == AppLocaleMode.ENGLISH
+        prefs.localeMode != AppLocaleMode.ENGLISH
     }
-    val layoutDirection = if (isEnglishLocale) {
-        androidx.compose.ui.unit.LayoutDirection.Ltr
-    } else {
+    val isLatinTypography = !useRtl
+    val layoutDirection = if (useRtl) {
         androidx.compose.ui.unit.LayoutDirection.Rtl
+    } else {
+        androidx.compose.ui.unit.LayoutDirection.Ltr
     }
 
     CompositionLocalProvider(
@@ -160,7 +162,7 @@ fun WateeraTheme(
             typography = wateeraTypography(
                 arabicFont = prefs.arabicFontPreset,
                 englishFont = prefs.englishFontPreset,
-                isEnglish = isEnglishLocale,
+                isEnglish = isLatinTypography,
                 scale = prefs.fontScaleMultiplier
             ),
             content = content

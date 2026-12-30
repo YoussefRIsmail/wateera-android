@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wateera</string>
+    <string name="tile_quick_task">Tâche rapide</string>
+    <string name="shortcut_add_task">Ajouter une tâche</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_new_note">Nouvelle note</string>
+    <string name="shortcut_athkar">Athkar</string>
+
+    <string name="widget_today_title">Wateera Aujourd\'hui</string>
+    <string name="widget_today_desc">Tâches du jour interactives et ajout rapide</string>
+    <string name="widget_prayer_title">Compte à rebours prière</string>
+    <string name="widget_prayer_desc">Prochaine prière et date hégirienne</string>
+    <string name="widget_habits_title">Suivi d\'habitudes</string>
+    <string name="widget_habits_desc">Cochez vos habitudes quotidiennes en un geste</string>
+    <string name="widget_countdown_title">Compte à rebours &amp; Focus</string>
+    <string name="widget_countdown_desc">Jours restants ou lancer un Pomodoro</string>
+
+    <string name="nav_today">Aujourd\'hui</string>
+    <string name="nav_rhythm">Rythme</string>
+    <string name="nav_growth">Progrès</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_plans">Plans</string>
+    <string name="nav_habits">Habitudes</string>
+    <string name="nav_worship">Culte</string>
+    <string name="nav_notebook">Carnet</string>
+    <string name="nav_roadmaps">Objectifs</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_more">Plus</string>
+    <string name="nav_sections_title">Sections Wateera</string>
+    <string name="nav_roadmaps_learning">Objectifs &amp; Apprentissage</string>
+    <string name="nav_feature_studio_settings">Studio de fonctions &amp; Paramètres</string>
+
+    <string name="greeting_morning">Bonjour %1$s, prête pour une journée sereine</string>
+    <string name="greeting_afternoon">Bon après-midi %1$s, gardez le rythme</string>
+    <string name="greeting_evening">Bonsoir %1$s, terminez en douceur</string>
+    <string name="greeting_night">Bonne nuit %1$s, reposez-vous bien</string>
+    <string name="today_progress_label">Progrès du jour : %1$d sur %2$d</string>
+    <string name="today_next_prayer">Prochaine prière : %1$s • dans %2$s</string>
+    <string name="today_overbooked_chip">Journée chargée (%1$d min)</string>
+    <string name="empty_today">Tout est calme pour le moment — respirez !</string>
+    <string name="toast_task_completed">Bravo ! Tâche terminée</string>
+    <string name="all_tasks_done">Journée accomplie — bien joué !</string>
+    <string name="overbooked_warning">Journée chargée — reporter une tâche à demain ?</string>
+    <string name="replan_button">Replanifier le reste</string>
+    <string name="streak_freeze_active">Série en pause aujourd\'hui</string>
+    <string name="feature_studio_title">Studio de fonctions</string>
+    <string name="voice_ramble_cta">Parlez librement, j\'organise tout</string>
+
+    <string name="studio_language_title">Langue / Language</string>
+    <string name="studio_language_subtitle">Changement instantané RTL/LTR et police associée</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">Auto (Système)</string>
+    <string name="studio_rerun_onboarding">Relancer l\'assistant de bienvenue</string>
+
+    <string name="template_pack_title">Modèles de départ en 1 clic</string>
+    <string name="template_pack_subtitle">Tâches et habitudes prêtes sans doublons</string>
+    <string name="template_student">Étudiant</string>
+    <string name="template_work">Travail &amp; Dev</string>
+    <string name="template_worship">Culte quotidien</string>
+    <string name="template_ramadan">Ramadan</string>
+    <string name="template_added_toast">Modèle « %1$s » ajouté (%2$d éléments) ✓</string>
+    <string name="template_already_added_toast">Le modèle « %1$s » est déjà ajouté ✓</string>
+
+    <string name="audio_off">Arrêt</string>
+    <string name="audio_rain">Pluie douce</string>
+    <string name="audio_white">Bruit blanc</string>
+    <string name="audio_drone">Ambiance profonde</string>
+
+    <string name="cloud_backup_title">Sauvegarde cloud chiffrée (Google Drive)</string>
+    <string name="cloud_backup_subtitle">Dossier privé appDataFolder — fichiers personnels intacts</string>
+    <string name="cloud_backup_upload">Sauvegarder sur le cloud</string>
+    <string name="cloud_backup_restore">Restaurer depuis le cloud</string>
+
+    <string name="update_section_title">Mises à jour automatiques</string>
+    <string name="update_check_now">Vérifier maintenant</string>
+    <string name="auth_sign_in_google">Se connecter avec Google</string>
+    <string name="auth_sign_out">Se déconnecter</string>
+
+    <string name="notif_channel_tasks">Rappels de tâches</string>
+    <string name="notif_channel_prayers">Alertes de prière &amp; Adhan</string>
+    <string name="notif_channel_pomodoro">Minuteur Pomodoro</string>
+</resources>

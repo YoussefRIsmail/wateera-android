@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wateera</string>
+    <string name="tile_quick_task">Hızlı Görev</string>
+    <string name="shortcut_add_task">Görev ekle</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_new_note">Yeni not</string>
+    <string name="shortcut_athkar">Zikirler</string>
+
+    <string name="widget_today_title">Wateera Bugün</string>
+    <string name="widget_today_desc">Etkileşimli günlük görevler ve hızlı ekleme</string>
+    <string name="widget_prayer_title">Namaz Geri Sayım</string>
+    <string name="widget_prayer_desc">Sonraki namaz ve hicri tarih</string>
+    <string name="widget_habits_title">Alışkanlık Takibi</string>
+    <string name="widget_habits_desc">Tek dokunuşla günlük alışkanlıklar</string>
+    <string name="widget_countdown_title">Geri Sayım &amp; Odak</string>
+    <string name="widget_countdown_desc">Kalan günler veya Pomodoro başlat</string>
+
+    <string name="nav_today">Bugün</string>
+    <string name="nav_rhythm">Ritim</string>
+    <string name="nav_growth">Gelişim</string>
+    <string name="nav_studio">Stüdyo</string>
+    <string name="nav_plans">Planlar</string>
+    <string name="nav_habits">Alışkanlık</string>
+    <string name="nav_worship">İbadet</string>
+    <string name="nav_notebook">Defter</string>
+    <string name="nav_roadmaps">Hedefler</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="nav_more">Daha fazla</string>
+    <string name="nav_sections_title">Wateera Bölümleri</string>
+    <string name="nav_roadmaps_learning">Hedefler &amp; Öğrenme</string>
+    <string name="nav_feature_studio_settings">Özellik Stüdyosu &amp; Ayarlar</string>
+
+    <string name="greeting_morning">Günaydın %1$s, sakin bir güne hazır mısın?</string>
+    <string name="greeting_afternoon">İyi günler %1$s, ritmini koru</string>
+    <string name="greeting_evening">İyi akşamlar %1$s, günü sakince tamamla</string>
+    <string name="greeting_night">İyi geceler %1$s, güzel dinlen</string>
+    <string name="today_progress_label">Bugünkü ilerleme: %1$d / %2$d</string>
+    <string name="today_next_prayer">Sonraki namaz: %1$s • %2$s sonra</string>
+    <string name="today_overbooked_chip">Bugün yoğun görünüyor (%1$d dk)</string>
+    <string name="empty_today">Şimdilik her şey sakin — biraz nefes al!</string>
+    <string name="toast_task_completed">Harika! Görev tamamlandı</string>
+    <string name="all_tasks_done">Gün tamamlandı — tebrikler!</string>
+    <string name="overbooked_warning">Bugün çok yoğun — bir görevi yarına alalım mı?</string>
+    <string name="replan_button">Kalanı yeniden planla</string>
+    <string name="streak_freeze_active">Seri bugün güvenle duraklatıldı</string>
+    <string name="feature_studio_title">Özellik Stüdyosu</string>
+    <string name="voice_ramble_cta">Konuş, ben düzenleyeyim</string>
+
+    <string name="studio_language_title">Dil / Language</string>
+    <string name="studio_language_subtitle">Anında RTL/LTR ve yazı tipi uyumuyla dil değişimi</string>
+    <string name="studio_language_egyptian">العربية (مصر)</string>
+    <string name="studio_language_msa">العربية (الفصحى)</string>
+    <string name="studio_language_english">English</string>
+    <string name="studio_language_system">Otomatik (Sistem)</string>
+    <string name="studio_rerun_onboarding">Karşılama sihirbazını yeniden başlat</string>
+
+    <string name="template_pack_title">Tek Dokunuş Başlangıç Şablonları</string>
+    <string name="template_pack_subtitle">Tekrarsız hazır görev ve alışkanlıklar</string>
+    <string name="template_student">Öğrenci</string>
+    <string name="template_work">İş &amp; Yazılım</string>
+    <string name="template_worship">Günlük İbadet</string>
+    <string name="template_ramadan">Ramazan</string>
+    <string name="template_added_toast">“%1$s” şablonu eklendi (%2$d öğe) ✓</string>
+    <string name="template_already_added_toast">“%1$s” şablonu zaten ekli ✓</string>
+
+    <string name="audio_off">Kapalı</string>
+    <string name="audio_rain">Hafif Yağmur</string>
+    <string name="audio_white">Beyaz Gürültü</string>
+    <string name="audio_drone">Derin Ambiyans</string>
+
+    <string name="cloud_backup_title">Şifreli Bulut Yedekleme (Google Drive)</string>
+    <string name="cloud_backup_subtitle">Özel appDataFolder — kişisel dosyalarınıza dokunmaz</string>
+    <string name="cloud_backup_upload">Buluta Yedekle</string>
+    <string name="cloud_backup_restore">Buluttan Geri Yükle</string>
+
+    <string name="update_section_title">Otomatik Güncellemeler</string>
+    <string name="update_check_now">Şimdi kontrol et</string>
+    <string name="auth_sign_in_google">Google ile giriş yap</string>
+    <string name="auth_sign_out">Çıkış yap</string>
+
+    <string name="notif_channel_tasks">Görev Hatırlatıcıları</string>
+    <string name="notif_channel_prayers">Namaz &amp; Ezan Uyarıları</string>
+    <string name="notif_channel_pomodoro">Pomodoro Odak Zamanlayıcı</string>
+</resources>
